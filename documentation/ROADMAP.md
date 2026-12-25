@@ -63,6 +63,20 @@ Discover effective resources, reserve configurable headroom, admit only sustaina
 - Require locked fmt/check/Clippy/test/release gates, resource saturation and failure injection, and independent security/acceptance review. Record hardware, OS, toolchain, revision, commands, exit codes and benchmark parameters.
 - Keep the existing historical checkpoint status as provenance; reconcile current evidence in M01-P01 rather than retroactively claiming execution.
 
+## M01-P01 reconciliation — 2026-12-25
+
+Archived native evidence in source/verification/evidence records G0–G5 exit zero, 15 Rust tests passed, and 79 contract cases matched expectations. Toolchain: cargo/rustc 1.100.1. Evidence and lockfile are associated with commit d27abed4de4f55bd13fcf78a8311fd69fb5f182b; comparison to 74e8dd0d0930ac3ed7c9949c38832560bd254e9d shows only ROADMAP.md changed. The logs do not embed a tested revision or source digest, so formal acceptance remains REVIEW pending maintainer confirmation or a fresh revision-bound run. Historical STATUS and CHECKPOINT_REPORT are retained as provenance.
+
+### Gemini implementation handoff
+
+Supply actual files from main, not an inventory: ROADMAP.md, STATUS.md, CHECKPOINT_REPORT.md, source/Cargo.toml, source/Cargo.lock, core_contracts validation and case matrix, and verification evidence. Gemini is responsible for complete Rust source patches, deterministic fixtures and static review. Native execution and independent acceptance remain separate. Preserve existing interfaces; do not claim executed tests without logs.
+
+### Next pass (design only until M01 acceptance)
+
+Retain the canonical sequence: M02-P01 audio_ingest, then M02-P02 hardware_profiler and resource_controller. Do not introduce duplicate crates under alternative names. Define CPU-only operation, optional GNSS, bounded volatile PCM, explicit discontinuities, checked resource arithmetic, unknown capability states and CPU fallback. Hardware probes must account for process affinity, cgroup hierarchy and memory ceilings where supported. No localization claims from host receipt timestamps. No raw audio persistence or speech identification.
+
+M02-P01 acceptance: synthetic frame assembly, partial reads, EOF, nonfinite sample rejection, timeout, reconnect and bounded queue tests; locked workspace gates. M02-P02 acceptance: constrained synthetic hardware profiles, admission rejection, checked allocation and graceful overload. Return complete files and exact commands. Thank you for preserving reproducibility.
+
 ## Historical checkpoint roadmap
 
 | Milestone | Assignment | Status at this checkpoint | Prerequisite |
