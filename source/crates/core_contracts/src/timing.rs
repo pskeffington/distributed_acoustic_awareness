@@ -40,6 +40,10 @@ impl Validate for ClockState {
             -MAX_ABSOLUTE_DRIFT_PPB,
             MAX_ABSOLUTE_DRIFT_PPB,
         )?;
-        require_that(self.uncertainty_ns > 0, "uncertainty_ns", "must be positive")
+        require_that(
+            self.uncertainty_ns > 0,
+            "uncertainty_ns",
+            "must be positive",
+        )
     }
 }

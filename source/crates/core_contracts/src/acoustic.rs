@@ -182,13 +182,13 @@ impl Validate for LocalizationResult {
                     "status",
                     "unresolved results must not carry position, covariance or residual",
                 )?;
-                let reason = self
-                    .unresolved_reason
-                    .as_deref()
-                    .ok_or(ContractError::InvalidValue {
-                        field: "unresolved_reason",
-                        reason: "required when status is unresolved",
-                    })?;
+                let reason =
+                    self.unresolved_reason
+                        .as_deref()
+                        .ok_or(ContractError::InvalidValue {
+                            field: "unresolved_reason",
+                            reason: "required when status is unresolved",
+                        })?;
                 require_text("unresolved_reason", reason, 200)
             }
         }
@@ -213,7 +213,9 @@ fn validate_covariance(covariance: [f64; 6]) -> Result<(), ContractError> {
     let minor_yz = yy * zz - yz * yz;
     let determinant = xx * minor_yz - xy * (xy * zz - yz * xz) + xz * (xy * yz - yy * xz);
     require_that(
-        minor_xy >= -minor_tolerance && minor_xz >= -minor_tolerance && minor_yz >= -minor_tolerance,
+        minor_xy >= -minor_tolerance
+            && minor_xz >= -minor_tolerance
+            && minor_yz >= -minor_tolerance,
         "covariance_m2",
         "two-by-two principal minors must be non-negative",
     )?;

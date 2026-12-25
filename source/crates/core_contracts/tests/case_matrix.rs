@@ -127,10 +127,17 @@ fn every_case_matches_its_declared_expectation() {
         match case.expect.as_str() {
             "valid" => {
                 let normalized = outcome.unwrap_or_else(|error| {
-                    panic!("{} / {} should be valid: {}", case.contract, case.name, error)
+                    panic!(
+                        "{} / {} should be valid: {}",
+                        case.contract, case.name, error
+                    )
                 });
                 let again = normalize_for(&case.contract, &normalized).unwrap();
-                assert_eq!(normalized, again, "{} / {} is not stable", case.contract, case.name);
+                assert_eq!(
+                    normalized, again,
+                    "{} / {} is not stable",
+                    case.contract, case.name
+                );
             }
             "schema" | "semantic" => assert!(
                 outcome.is_err(),

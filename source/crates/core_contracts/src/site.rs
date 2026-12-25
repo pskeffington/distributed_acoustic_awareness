@@ -33,7 +33,12 @@ impl Validate for PositionEnu {
             ("position.y_m", self.y_m),
             ("position.z_m", self.z_m),
         ] {
-            require_in_range(field, value, -MAX_SITE_LOCAL_OFFSET_M, MAX_SITE_LOCAL_OFFSET_M)?;
+            require_in_range(
+                field,
+                value,
+                -MAX_SITE_LOCAL_OFFSET_M,
+                MAX_SITE_LOCAL_OFFSET_M,
+            )?;
         }
         Ok(())
     }
