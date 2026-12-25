@@ -1,0 +1,6 @@
+python3: Python 3.12.3
+cargo: MISSING
+rustc: MISSING
+rustfmt: MISSING
+cargo-clippy: MISSING
+crates_index_dns: unresolvable

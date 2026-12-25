@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "status": {"enum": ["estimated", "unresolved"]},
+    "position": {"$ref": "#/$defs/position_enu", "type": ["object", "null"]},
+    "covariance_m2": {"type": ["array", "null"], "minItems": 6, "maxItems": 6, "items": {"type": "number"}},
+    "residual_m": {"type": ["number", "null"], "minimum": 0, "maximum": 10000},
+    "unresolved_reason": {"type": ["string", "null"], "pattern": "\\S", "maxLength": 200}
+  },
+  "oneOf": [
+    {
+      "required": ["position", "covariance_m2", "residual_m"],
+      "properties": {
+        "status": {"const": "estimated"},
+        "position": {"type": "object"},
+        "covariance_m2": {"type": "array"},
+        "residual_m": {"type": "number"},
+        "unresolved_reason": {"type": "null"}
+      }
+    },
+    {
+      "required": ["unresolved_reason"],
+      "properties": {
+        "status": {"const": "unresolved"},
+        "position": {"type": "null"},
+        "covariance_m2": {"type": "null"},
+        "residual_m": {"type": "null"},
+        "unresolved_reason": {"type": "string"}
+      }
+    }
+  ],
+  "$defs": {"position_enu": {"additionalProperties": false, "required": ["reference_frame", "x_m", "y_m", "z_m"], "properties": {"reference_frame": {"const": "ENU"}, "x_m": {"type": "number", "minimum": -100000, "maximum": 100000}, "y_m": {"type": "number", "minimum": -100000, "maximum": 100000}, "z_m": {"type": "number", "minimum": -100000, "maximum": 100000}}}}
+}

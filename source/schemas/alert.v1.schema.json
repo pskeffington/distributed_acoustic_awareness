@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "alert_id", "site_id", "event_id", "created_at_utc", "severity", "summary", "acknowledged"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "alert_id": {"$ref": "#/$defs/identifier"},
+    "site_id": {"$ref": "#/$defs/identifier"},
+    "event_id": {"$ref": "#/$defs/identifier"},
+    "created_at_utc": {"$ref": "#/$defs/timestamp", "type": "string"},
+    "severity": {"enum": ["info", "advisory", "warning", "critical"]},
+    "summary": {"type": "string", "pattern": "\\S", "maxLength": 280},
+    "acknowledged": {"type": "boolean"}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "timestamp": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  }
+}

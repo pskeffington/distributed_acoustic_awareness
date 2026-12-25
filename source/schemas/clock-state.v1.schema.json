@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "sensor_id", "measured_at_utc", "source", "offset_ns", "drift_ppb", "uncertainty_ns", "locked"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "sensor_id": {"$ref": "#/$defs/identifier"},
+    "measured_at_utc": {"$ref": "#/$defs/timestamp", "type": "string"},
+    "source": {"enum": ["gnss", "ptp", "ntp", "local_oscillator"]},
+    "offset_ns": {"type": "integer"},
+    "drift_ppb": {"type": "number", "minimum": -1000000, "maximum": 1000000},
+    "uncertainty_ns": {"type": "integer", "minimum": 1},
+    "locked": {"type": "boolean"}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "timestamp": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  }
+}

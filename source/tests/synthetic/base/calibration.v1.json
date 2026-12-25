@@ -1,0 +1,1 @@
+{"schema_version":"1.0.0","calibration_id":"CAL-001","site_id":"SITE-001","sensor_id":"MIC-001","performed_at_utc":"2026-12-25T18:00:00Z","method":"gnss_survey","residual_timing_ns":-35,"residual_position_m":0.12,"verified":true}

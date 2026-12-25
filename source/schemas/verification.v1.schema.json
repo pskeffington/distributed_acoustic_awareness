@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "verification_id", "milestone", "executed_at_utc", "passed", "artifact_sha256", "notes"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "verification_id": {"$ref": "#/$defs/identifier"},
+    "milestone": {"$ref": "#/$defs/identifier"},
+    "executed_at_utc": {"$ref": "#/$defs/timestamp", "type": "string"},
+    "passed": {"type": "boolean"},
+    "artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "notes": {"type": "string", "maxLength": 4000}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "timestamp": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  }
+}

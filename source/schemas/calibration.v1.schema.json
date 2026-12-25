@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "calibration_id", "site_id", "sensor_id", "performed_at_utc", "method", "residual_timing_ns", "residual_position_m", "verified"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "calibration_id": {"$ref": "#/$defs/identifier"},
+    "site_id": {"$ref": "#/$defs/identifier"},
+    "sensor_id": {"$ref": "#/$defs/identifier"},
+    "performed_at_utc": {"$ref": "#/$defs/timestamp", "type": "string"},
+    "method": {"$ref": "#/$defs/identifier"},
+    "residual_timing_ns": {"type": "integer"},
+    "residual_position_m": {"type": "number", "minimum": 0, "maximum": 100000},
+    "verified": {"type": "boolean"}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "timestamp": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  }
+}

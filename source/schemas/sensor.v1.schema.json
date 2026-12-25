@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "sensor_id", "site_id", "sensor_type", "vendor", "audio", "timing", "stream_reference", "status"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "sensor_id": {"$ref": "#/$defs/identifier"},
+    "site_id": {"$ref": "#/$defs/identifier"},
+    "sensor_type": {"$ref": "#/$defs/identifier"},
+    "vendor": {"$ref": "#/$defs/identifier"},
+    "position": {"$ref": "#/$defs/position_enu", "type": ["object", "null"]},
+    "audio": {"$ref": "#/$defs/audio_config"},
+    "timing": {"$ref": "#/$defs/timing_metadata"},
+    "stream_reference": {"type": "string", "pattern": "^secret://[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "status": {"enum": ["unverified", "calibrating", "active", "degraded", "retired"]}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "position_enu": {
+      "additionalProperties": false,
+      "required": ["reference_frame", "x_m", "y_m", "z_m"],
+      "properties": {
+        "reference_frame": {"const": "ENU"},
+        "x_m": {"type": "number", "minimum": -100000, "maximum": 100000},
+        "y_m": {"type": "number", "minimum": -100000, "maximum": 100000},
+        "z_m": {"type": "number", "minimum": -100000, "maximum": 100000}
+      }
+    },
+    "audio_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sample_rate_hz", "channels", "bit_depth"],
+      "properties": {
+        "sample_rate_hz": {"type": "integer", "minimum": 8000, "maximum": 192000},
+        "channels": {"type": "integer", "minimum": 1, "maximum": 8},
+        "bit_depth": {"enum": [16, 24, 32]}
+      }
+    },
+    "timing_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "calibrated"],
+      "properties": {
+        "reference": {"enum": ["gnss", "ptp", "ntp", "local_oscillator"]},
+        "offset_ns": {"type": ["integer", "null"]},
+        "uncertainty_ns": {"type": ["integer", "null"], "minimum": 1},
+        "calibrated": {"type": "boolean"}
+      }
+    }
+  }
+}

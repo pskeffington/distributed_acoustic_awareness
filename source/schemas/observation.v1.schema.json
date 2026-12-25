@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "observation_id", "sensor_id", "site_id", "onset_utc", "duration_ms", "snr_db", "peak_dbfs"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "observation_id": {"$ref": "#/$defs/identifier"},
+    "sensor_id": {"$ref": "#/$defs/identifier"},
+    "site_id": {"$ref": "#/$defs/identifier"},
+    "onset_utc": {"$ref": "#/$defs/timestamp", "type": "string"},
+    "duration_ms": {"type": "number", "exclusiveMinimum": 0, "maximum": 60000},
+    "snr_db": {"type": "number"},
+    "peak_dbfs": {"type": "number", "minimum": -200, "maximum": 0}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "timestamp": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  }
+}

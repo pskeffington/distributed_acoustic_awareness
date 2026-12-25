@@ -1,0 +1,11 @@
+[package]
+name = "sensor_registry"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+core_contracts = { path = "../core_contracts" }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

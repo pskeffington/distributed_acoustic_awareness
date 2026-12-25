@@ -1,0 +1,117 @@
+SELFTEST PASS integer accepts whole numbers
+SELFTEST PASS integer rejects booleans
+SELFTEST PASS integer rejects fractions
+SELFTEST PASS maximum is enforced
+SELFTEST PASS pattern is enforced
+SELFTEST PASS nullable union skips numeric bounds
+SELFTEST PASS uniqueItems is enforced
+SELFTEST PASS additionalProperties false is enforced
+SELFTEST PASS oneOf accepts exactly one match
+SELFTEST PASS oneOf rejects two matches
+SELFTEST PASS unsupported keywords are refused
+SUBSET PASS schemas=12 keywords=within-supported-subset
+BASE PASS site.v1
+BASE PASS sensor.v1
+BASE PASS audio-frame.v1
+BASE PASS clock-state.v1
+BASE PASS calibration.v1
+BASE PASS observation.v1
+BASE PASS classification.v1
+BASE PASS localization.v1
+BASE PASS acoustic-event.v1
+BASE PASS environment.v1
+BASE PASS alert.v1
+BASE PASS verification.v1
+FIXTURE PASS verification digest equals sha256 of empty artifact
+CASE PASS site.v1 baseline expect=valid accepted by schema
+CASE PASS site.v1 latitude_upper_bound expect=valid accepted by schema
+CASE PASS site.v1 plan_reference_absent expect=valid accepted by schema
+CASE PASS site.v1 latitude_above_range expect=schema rejected by schema
+CASE PASS site.v1 identifier_with_space expect=schema rejected by schema
+CASE PASS site.v1 unknown_field expect=schema rejected by schema
+CASE PASS site.v1 missing_name expect=schema rejected by schema
+CASE PASS site.v1 unsupported_schema_version expect=schema rejected by schema
+CASE PASS sensor.v1 baseline expect=valid accepted by schema
+CASE PASS sensor.v1 position_unknown expect=valid accepted by schema
+CASE PASS sensor.v1 calibrated_timing_quantified expect=valid accepted by schema
+CASE PASS sensor.v1 calibrated_timing_unquantified expect=semantic accepted by schema
+CASE PASS sensor.v1 raw_rtsp_reference expect=schema rejected by schema
+CASE PASS sensor.v1 reference_with_space expect=schema rejected by schema
+CASE PASS sensor.v1 sample_rate_below_range expect=schema rejected by schema
+CASE PASS sensor.v1 position_beyond_site_limit expect=schema rejected by schema
+CASE PASS sensor.v1 unknown_status expect=schema rejected by schema
+CASE PASS sensor.v1 unknown_timing_reference expect=schema rejected by schema
+CASE PASS audio-frame.v1 baseline expect=valid accepted by schema
+CASE PASS audio-frame.v1 one_second_frame expect=valid accepted by schema
+CASE PASS audio-frame.v1 zero_samples expect=schema rejected by schema
+CASE PASS audio-frame.v1 frame_longer_than_one_second expect=semantic accepted by schema
+CASE PASS audio-frame.v1 file_payload_reference expect=schema rejected by schema
+CASE PASS audio-frame.v1 unsupported_encoding expect=schema rejected by schema
+CASE PASS audio-frame.v1 naive_timestamp expect=schema rejected by schema
+CASE PASS clock-state.v1 baseline expect=valid accepted by schema
+CASE PASS clock-state.v1 free_running_unlocked expect=valid accepted by schema
+CASE PASS clock-state.v1 offset_timestamp_accepted expect=valid accepted by schema
+CASE PASS clock-state.v1 zero_uncertainty expect=schema rejected by schema
+CASE PASS clock-state.v1 drift_beyond_1000_ppm expect=schema rejected by schema
+CASE PASS clock-state.v1 unknown_source expect=schema rejected by schema
+CASE PASS clock-state.v1 naive_timestamp expect=schema rejected by schema
+CASE PASS calibration.v1 baseline expect=valid accepted by schema
+CASE PASS calibration.v1 negative_timing_residual expect=valid accepted by schema
+CASE PASS calibration.v1 negative_position_residual expect=schema rejected by schema
+CASE PASS calibration.v1 method_with_space expect=schema rejected by schema
+CASE PASS calibration.v1 missing_verified_flag expect=schema rejected by schema
+CASE PASS observation.v1 baseline expect=valid accepted by schema
+CASE PASS observation.v1 silent_floor expect=valid accepted by schema
+CASE PASS observation.v1 zero_duration expect=schema rejected by schema
+CASE PASS observation.v1 positive_peak_dbfs expect=schema rejected by schema
+CASE PASS observation.v1 duration_over_limit expect=schema rejected by schema
+CASE PASS classification.v1 baseline expect=valid accepted by schema
+CASE PASS classification.v1 confidence_absent expect=valid accepted by schema
+CASE PASS classification.v1 confidence_above_one expect=schema rejected by schema
+CASE PASS classification.v1 label_with_space expect=schema rejected by schema
+CASE PASS classification.v1 speech_label_prohibited expect=semantic accepted by schema
+CASE PASS localization.v1 baseline expect=valid accepted by schema
+CASE PASS localization.v1 unresolved_geometry expect=valid accepted by schema
+CASE PASS localization.v1 estimated_without_covariance expect=schema rejected by schema
+CASE PASS localization.v1 unresolved_carrying_position expect=schema rejected by schema
+CASE PASS localization.v1 covariance_wrong_length expect=schema rejected by schema
+CASE PASS localization.v1 residual_beyond_limit expect=schema rejected by schema
+CASE PASS localization.v1 indefinite_covariance expect=semantic accepted by schema
+CASE PASS localization.v1 zero_variance_axis expect=semantic accepted by schema
+CASE PASS acoustic-event.v1 baseline expect=valid accepted by schema
+CASE PASS acoustic-event.v1 timestamp_unknown expect=valid accepted by schema
+CASE PASS acoustic-event.v1 classification_unknown expect=valid accepted by schema
+CASE PASS acoustic-event.v1 unresolved_single_sensor expect=valid accepted by schema
+CASE PASS acoustic-event.v1 sensor_identifier_with_space expect=schema rejected by schema
+CASE PASS acoustic-event.v1 duplicate_sensor_identifiers expect=schema rejected by schema
+CASE PASS acoustic-event.v1 no_sensors expect=schema rejected by schema
+CASE PASS acoustic-event.v1 estimated_with_three_sensors expect=semantic accepted by schema
+CASE PASS acoustic-event.v1 unapproved_verification_status expect=schema rejected by schema
+CASE PASS acoustic-event.v1 unknown_classification_field expect=schema rejected by schema
+CASE PASS environment.v1 baseline expect=valid accepted by schema
+CASE PASS environment.v1 optional_measurements_absent expect=valid accepted by schema
+CASE PASS environment.v1 temperature_above_range expect=schema rejected by schema
+CASE PASS environment.v1 humidity_above_100 expect=schema rejected by schema
+CASE PASS environment.v1 pressure_out_of_range expect=schema rejected by schema
+CASE PASS alert.v1 baseline expect=valid accepted by schema
+CASE PASS alert.v1 acknowledged_critical expect=valid accepted by schema
+CASE PASS alert.v1 unknown_severity expect=schema rejected by schema
+CASE PASS alert.v1 blank_summary expect=schema rejected by schema
+CASE PASS verification.v1 baseline expect=valid accepted by schema
+CASE PASS verification.v1 notes_empty expect=valid accepted by schema
+CASE PASS verification.v1 short_digest expect=schema rejected by schema
+CASE PASS verification.v1 uppercase_digest expect=schema rejected by schema
+CASE PASS verification.v1 missing_notes expect=schema rejected by schema
+COVERAGE PASS site.v1 valid=3 schema=5 semantic=0
+COVERAGE PASS sensor.v1 valid=3 schema=6 semantic=1
+COVERAGE PASS audio-frame.v1 valid=2 schema=4 semantic=1
+COVERAGE PASS clock-state.v1 valid=3 schema=4 semantic=0
+COVERAGE PASS calibration.v1 valid=2 schema=3 semantic=0
+COVERAGE PASS observation.v1 valid=2 schema=3 semantic=0
+COVERAGE PASS classification.v1 valid=2 schema=2 semantic=1
+COVERAGE PASS localization.v1 valid=2 schema=4 semantic=2
+COVERAGE PASS acoustic-event.v1 valid=4 schema=5 semantic=1
+COVERAGE PASS environment.v1 valid=2 schema=3 semantic=0
+COVERAGE PASS alert.v1 valid=2 schema=2 semantic=0
+COVERAGE PASS verification.v1 valid=2 schema=3 semantic=0
+SUMMARY contracts=12 cases=79 failures=0

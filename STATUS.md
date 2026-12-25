@@ -1,0 +1,44 @@
+# DASAS v0.1.0 checkpoint status
+
+Overall: M00 documents drafted; dependency lock pending. M01 PENDING_LOCAL_VERIFICATION (not passed). M02 to M14 HELD.
+
+## Acceptance evidence obtained in this environment
+
+| Gate | Command | Result | Evidence |
+|---|---|---|---|
+| G0 | `python3 verification/contract_checker.py` | exit 0; 79 of 79 cases, 12 of 12 base documents, 11 of 11 self-tests, 12 of 12 coverage checks, subset enforced, digest fixture verified | test-results/10_contract_checker.log |
+| Lexical | delimiter balance over 10 Rust files | pass; lexical only, not a compile | test-results/20_rust_delimiter_balance.log |
+| G1 | `cargo fmt --all -- --check` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| G2 | `cargo check --workspace --locked` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| G3 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| G4 | `cargo test --workspace --locked` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| G5 | `cargo build --workspace --release --locked` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| L | `Cargo.lock` generation | NOT_EXECUTED; lockfile absent; crates index unresolvable from this host | test-results/00_toolchain.log |
+
+Environment: Linux with Python 3.12.3, zip, unzip and sha256sum. No Rust toolchain. No DNS resolution for the crates index.
+
+## Defect and risk register
+
+| ID | Severity | Item | Status |
+|---|---|---|---|
+| R-01 | High | Rust sources have never been compiled, linted or tested | Open; execute `verification/run_checkpoint_checks.sh` on a Rust host |
+| R-02 | Medium | rustfmt conformance not verified; formatting diffs are expected | Open; run `cargo fmt --all` before G1 |
+| R-03 | High | `Cargo.lock` absent; `--locked` gates cannot run | Open; generate and commit on a registry-enabled host |
+| R-04 | High | Prototype sources (`dsp_engine`, `localization`, `api_gateway`, `sql/migrations`, `deployment`) were not present in uploads at this checkpoint | Open; prior register items DEF-005 to DEF-008 describe those files and are unverified here |
+| R-05 | Medium | Prior draft listed `dsp_engine`, `localization` and `api_gateway` as workspace members without sources | Resolved by removal from workspace; restore when sources are supplied |
+| R-06 | Medium | Prior draft pinned unused dependencies (`sqlx`, `axum`, `rustfft`, `nalgebra`, `schemars`, `uuid`, `tracing`) with unverified versions | Resolved by removal; reintroduce per milestone with verified versions |
+| R-07 | Low | Prior draft asserted a license in workspace metadata | Resolved by removal; license selection is an owner decision |
+| R-08 | Medium | Schema and Rust parity depends on the shared case matrix, which has not yet run in Rust | Open until G4 passes |
+| S-01 | High | Spec defect 1: GCC-PHAT delay sign contradiction | Open; M05 |
+| S-02 | High | Spec defect 2: 3D solver accepts too few sensors | Partially addressed: contract requires at least 4 sensors for an estimated position; solver open until M07 |
+| S-03 | High | Spec defect 3: convergence treated as correctness | Open; M07 |
+| S-04 | Medium | Spec defect 4: dependency versions unverified | Open until lock generated |
+| S-05 | High | Spec defect 5: API lacks authentication and persistence | Open; M09 |
+| S-06 | Medium | Spec defect 6: numerical input validation | Partially addressed in contracts (non-finite and range checks); processing inputs open |
+| S-07 | Medium | Spec defect 7: Rust structures versus database contracts | Partially addressed; no database schema exists yet |
+
+## Scope of this checkpoint
+
+Included: contracts (12), registry (deterministic, site-bound), schemas (12), synthetic fixtures, checker, gate runner, documentation.
+
+Excluded by design: hardware adapters, DSP, classifier, localization solver, persistence, API, dashboard, live camera integration.

@@ -1,0 +1,1 @@
+{"schema_version":"1.0.0","alert_id":"ALT-0001","site_id":"SITE-001","event_id":"EVT-0001","created_at_utc":"2026-12-25T19:04:02Z","severity":"advisory","summary":"Synthetic glass-break event observed by four sensors.","acknowledged":false}

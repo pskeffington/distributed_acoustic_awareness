@@ -1,0 +1,1 @@
+{"schema_version":"1.0.0","sensor_id":"MIC-001","measured_at_utc":"2026-12-25T19:04:00Z","source":"gnss","offset_ns":1250,"drift_ppb":12.5,"uncertainty_ns":800,"locked":true}

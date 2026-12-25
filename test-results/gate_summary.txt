@@ -1,0 +1,8 @@
+10_contract_checker exit=0
+20_generate_lockfile NOT_EXECUTED missing-tool=cargo
+21_fmt NOT_EXECUTED missing-tool=cargo
+22_check NOT_EXECUTED missing-tool=cargo
+23_clippy NOT_EXECUTED missing-tool=cargo
+24_test NOT_EXECUTED missing-tool=cargo
+25_release_build NOT_EXECUTED missing-tool=cargo
+failed=0 blocked=6
