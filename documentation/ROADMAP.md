@@ -1,4 +1,69 @@
-# Roadmap and milestone status
+# DASAS roadmap and milestone status
+
+## Objective and architecture decision — 2026-12-25
+
+Deliver a portable, hardware-adaptive Rust environmental acoustic processing runtime. Sensor count, vendor, site, CPU architecture and optional GPU/GNSS hardware are configuration or capability inputs, not fixed requirements. CPU-only operation is the baseline. GNSS and surveyed geometry gate qualified localization, not acquisition, DSP, health telemetry or non-spatial environmental event detection. Preserve the existing contracts and registry; extend them only through versioned, tested changes.
+
+## Evidence baseline
+
+- Repository workspace currently contains core_contracts and sensor_registry; Cargo.lock is present on main.
+- Maintainer-reported native macOS ARM64 checkpoint: contract checker, fmt, check, strict Clippy, tests and release build exited zero. Exact revision and archived logs must be reconciled before formal M01 acceptance.
+- Maintainer-reported local four-camera bench: all four Opus streams advertised 48 kHz stereo; concurrent 60-second mono Float32 decoding produced 11,520,000 bytes per stream, exit zero, total 46,080,000 bytes. Separate signal tests reported nonzero levels and zero NaN/Inf. These qualify the external relay/decoder path, not the Rust runtime, microphone calibration, packet continuity or capture synchronization.
+- No private site coordinates, credentials, stream tokens or raw audio belong in this public repository.
+
+## Milestone register
+
+| ID | Outcome | Status | Dependencies / acceptance |
+|---|---|---|---|
+| M00 | Architecture and dependency reconciliation | REVIEW | Lockfile present; reconcile documentation and dependencies |
+| M01 | Workspace and canonical contracts | REVIEW | Archive native G0–G5 evidence against exact revision; resolve contract defects |
+| M02 | Portable live acquisition and resource control | READY for design; implementation gated by M01 | Synthetic and live adapters, bounded queues, hardware profiling, four-stream runtime test |
+| M03 | Clock abstraction and optional GNSS | READY for design | Host monotonic clock and uncertainty first; GNSS qualification separately deferred until hardware available |
+| M04 | Geospatial transforms | NOT STARTED | M01; surveyed geometry required for field spatial claims |
+| M05 | DSP engine | NOT STARTED | M02 frames; STFT/features and GCC-PHAT sign regression; cross-sensor timing claims gated by M03 |
+| M06 | Environmental event classification | NOT STARTED | M05; closed non-speech taxonomy and independent evaluation |
+| M07 | Spatial estimation and uncertainty | DEFERRED | M03 capture synchronization, M04 geometry, M05; resolve solver sensor-count/convergence defects |
+| M08 | Multi-sensor event fusion | NOT STARTED | M06 for non-spatial fusion; M07 for spatial fusion |
+| M09 | Authenticated API and metadata persistence | NOT STARTED | M02 health API first; M06/M08 event metadata; resolve authentication/persistence defects |
+| M10 | Local dashboard | NOT STARTED | M09; spatial display gated by M07 |
+| M11 | Optional accelerated/local AI and distributed execution | DEFERRED | CPU baseline benchmark and demonstrated need |
+| M12 | Security and privacy qualification | NOT STARTED | Continuous controls from M02; independent release audit |
+| M13 | Laboratory and field validation | NOT STARTED | Applicable functional gates; separate non-spatial and spatial qualification |
+| M14 | Reproducible reference release | NOT STARTED | M12/M13, locked builds and independent approval |
+
+## Active pass queue
+
+Each pass is owned by the implementation engineer; maintainer accepts evidence after independent review. Preserve prior passing state on failure, record the failing case and do not advance dependent gates. Paths below are proposed, not existing implementations.
+
+| Pass | Preconditions | Work and deliverable | Acceptance evidence |
+|---|---|---|---|
+| M01-P01 | Current main | Reconcile STATUS, lockfile, contract risks and native logs | Exact revision, toolchain, G0–G5 exits; contract regression tests |
+| M02-P01 | M01 accepted | Add audio_ingest adapter and synthetic fixtures; external FFmpeg/go2rtc baseline | Frame boundary, partial read, EOF, invalid sample, timeout and reconnect tests |
+| M02-P02 | P01 | Add hardware_profiler and resource_controller; detect effective CPU quota/affinity and memory limits where supported; explicit unknown capabilities and overrides | Synthetic constrained profiles, checked arithmetic, admission rejection, bounded allocation |
+| M02-P03 | P02 | Add dasas_runtime with dynamic registry, per-sensor acquisition, shared bounded DSP pool and cancellation | Sensor isolation, reconnect, shutdown, queue saturation, explicit discontinuity counters |
+| M03-P01 | M01 contracts; M02 adapter interface | Add clock_provider with monotonic host time, separate wall/source time and explicit uncertainty | Clock jumps, missing source timestamps, GNSS absent startup, no false synchronization |
+| M02-P04 | P03 and M03-P01 | Run live four-stream 60-second and 30-minute qualification; retain metrics only | Per-stream frames, bytes, exits, gaps, queue high-water, RSS, CPU, latency and reconnect evidence |
+| M02-P05 | P04 | Benchmark synthetic 1/2/4/8/16/32 sensors and increase until resource admission limit | Report sustainable capacity per hardware profile, p50/p95/p99 latency, CPU/RSS, drops, queue occupancy; no silent degradation |
+| M05-P01 | M02-P03 | CPU DSP: RMS, peak, spectral features and numerical validation | Analytic fixtures, finite outputs, deterministic tolerances, bounded scratch memory |
+| M09-P01 | M02-P03 | Local authenticated health/metrics API, no raw audio endpoint | Loopback default, authorization and redaction tests |
+| M10-P01 | M09-P01 | Non-spatial dashboard | Sensor status, resource budgets, timing quality and degradation indicators |
+
+## Resource contract
+
+For N sensors, sample rate f, channels C, bytes/sample B and buffer duration T, PCM memory is N*f*C*B*T bytes and decoded throughput is 8*N*f*C*B bits/s. Include decoder, queues, DSP scratch, model memory and process overhead separately. Use checked arithmetic and configurable hard limits. Initial 48 kHz mono Float32, 20 ms frames: 960 samples / 3840 bytes per frame. Four streams require 6.144 Mbps decoded PCM; upstream encoded/video bandwidth is separate and must be measured.
+
+Discover effective resources, reserve configurable headroom, admit only sustainable workloads and prioritize acquisition/health over optional inference. Bound every queue and buffer; report drops, gaps and degraded state explicitly. Do not silently resample, alter timing or spill raw audio to disk. GPU and distributed backends require measured benefit and separate qualification. Target macOS/Linux ARM64/x86-64; embedded capacity is measured, not assumed.
+
+## Release and risk gates
+
+- GNSS absence is not a startup failure; host receipt timestamps are not synchronized capture timestamps. Localization remains disabled until timing and geometry qualify.
+- Identical stereo summary statistics do not prove channel identity; qualify sample-level residuals before declaring duplicated mono.
+- Preserve privacy by default: volatile bounded audio, no speech transcription or speaker identification, external credentials, authenticated metadata access and redacted logs.
+- External relay TLS trust, upstream video overhead, clock continuity, gain calibration and long-duration reliability remain open.
+- Require locked fmt/check/Clippy/test/release gates, resource saturation and failure injection, and independent security/acceptance review. Record hardware, OS, toolchain, revision, commands, exit codes and benchmark parameters.
+- Keep the existing historical checkpoint status as provenance; reconcile current evidence in M01-P01 rather than retroactively claiming execution.
+
+## Historical checkpoint roadmap
 
 | Milestone | Assignment | Status at this checkpoint | Prerequisite |
 |---|---|---|---|
@@ -17,3 +82,4 @@
 | M12 | Security and privacy qualification | HELD | M11 accepted |
 | M13 | Laboratory and field validation | HELD | M12 accepted |
 | M14 | Reproducible reference release | HELD | M13 accepted |
+
