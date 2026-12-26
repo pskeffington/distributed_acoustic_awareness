@@ -77,6 +77,7 @@ impl SensorRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use core_contracts::ClockSource;
 
     const SITE_DOCUMENT: &str = include_str!("../../../tests/synthetic/base/site.v1.json");
     const SENSOR_DOCUMENT: &str = include_str!("../../../tests/synthetic/base/sensor.v1.json");
@@ -146,6 +147,20 @@ mod tests {
             Err(RegistryError::Contract(ContractError::InvalidValue { .. }))
         ));
         assert!(registry.is_empty());
+    }
+
+    #[test]
+    fn accepts_gnss_absent_unsurveyed_sensor() {
+        let mut registry = empty_registry();
+        let mut local_only = sensor("MIC-LOCAL-01");
+        local_only.position = None;
+        local_only.timing.reference = ClockSource::LocalOscillator;
+        local_only.timing.offset_ns = None;
+        local_only.timing.uncertainty_ns = None;
+        local_only.timing.calibrated = false;
+        registry.register(local_only).unwrap();
+        assert_eq!(registry.len(), 1);
+        assert!(registry.get("MIC-LOCAL-01").unwrap().position.is_none());
     }
 
     #[test]
