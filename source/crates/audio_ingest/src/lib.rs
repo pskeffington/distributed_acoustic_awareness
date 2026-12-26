@@ -314,7 +314,7 @@ impl FrameAssembler {
 
             let mut samples = Vec::with_capacity(self.samples_per_frame);
             let mut invalid_index = None;
-            for (idx, word) in frame_bytes.chunks_exact(BYTES_PER_F32_SAMPLE).enumerate() {
+            for (idx, word) in frame_bytes.as_chunks::<BYTES_PER_F32_SAMPLE>().0.iter().enumerate() {
                 let value = f32::from_le_bytes([word[0], word[1], word[2], word[3]]);
                 if !value.is_finite() {
                     invalid_index = Some(idx);
