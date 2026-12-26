@@ -29,6 +29,25 @@ impl fmt::Debug for FfmpegSourceConfig {
 }
 
 impl FfmpegSourceConfig {
+    fn validate(&self) -> Result<(), IngestError> {
+        if self.stream_url.contains('@')
+            || self.stream_url.contains('?')
+            || self.stream_url.contains('#')
+        {
+            return Err(IngestError::InvalidConfig(
+                "use a credential-free relay URL",
+            ));
+        }
+        if !self.stream_url.starts_with("rtsp://127.0.0.1:")
+            && !self.stream_url.starts_with("rtsp://localhost:")
+        {
+            return Err(IngestError::InvalidConfig(
+                "stream URL must use a local relay alias",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn build_args(&self) -> Vec<String> {
         vec![
             "-nostdin".to_string(),
@@ -68,13 +87,22 @@ impl FfmpegProcessSource {
             stdout: None,
         }
     }
-    fn spawn(&mut self) -> Result<(), IngestError> {
-        // Command-line arguments are visible to other processes. Use a relay alias.
-        if self.config.stream_url.contains('@') {
+    pub(crate) fn validate_format(
+        &self,
+        sample_rate_hz: u32,
+        channels: u8,
+    ) -> Result<(), IngestError> {
+        self.config.validate()?;
+        if self.config.sample_rate_hz != sample_rate_hz || self.config.channels != channels {
             return Err(IngestError::InvalidConfig(
-                "use a credential-free relay URL",
+                "decoder format must match ingest format",
             ));
         }
+        Ok(())
+    }
+    fn spawn(&mut self) -> Result<(), IngestError> {
+        // Command-line arguments are visible to other processes. Use a relay alias.
+        self.config.validate()?;
         let mut command = Command::new(&self.config.ffmpeg_binary);
         command.args(self.config.build_args());
         self.start(command)
@@ -150,17 +178,9 @@ impl FfmpegProcessSource {
 }
 impl Drop for FfmpegProcessSource {
     fn drop(&mut self) {
-        if self.stop().is_err() {
-            if let Some(mut child) = self.child.take() {
-                // A kernel-stalled process may outlive the foreground cleanup deadline.
-                let _ = thread::Builder::new()
-                    .name("ffmpeg-reaper".into())
-                    .spawn(move || {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                    });
-            }
-        }
+        // Child::drop synchronously waits after kill. This avoids detached reapers,
+        // at the cost of allowing Drop to block if the operating system cannot reap.
+        let _ = self.stop();
     }
 }
 impl StreamSource for FfmpegProcessSource {
@@ -186,6 +206,8 @@ impl StreamSource for FfmpegProcessSource {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{IngestConfig, IngestSession, MAX_PCM_BYTES};
+    use std::time::Duration as TestDuration;
     fn fixture() -> FfmpegProcessSource {
         FfmpegProcessSource::new(FfmpegSourceConfig {
             ffmpeg_binary: "ffmpeg".into(),
@@ -203,6 +225,55 @@ mod tests {
             Err(IngestError::InvalidConfig(_))
         ));
         assert!(source.child.is_none());
+    }
+    #[test]
+    fn rejects_secret_bearing_url_components_before_spawn() {
+        for suffix in ["?token=synthetic", "#synthetic", "/cam?auth=synthetic"] {
+            let mut source = fixture();
+            source.config.stream_url = format!("rtsp://127.0.0.1:8554{suffix}");
+            assert!(matches!(
+                source.reconnect(),
+                Err(IngestError::InvalidConfig(_))
+            ));
+            assert!(source.child.is_none());
+        }
+    }
+    #[test]
+    fn rejects_non_loopback_relay_url_before_spawn() {
+        let mut source = fixture();
+        source.config.stream_url = "rtsp://192.0.2.10:8554/camera".into();
+        assert!(matches!(
+            source.reconnect(),
+            Err(IngestError::InvalidConfig(_))
+        ));
+        assert!(source.child.is_none());
+    }
+    #[test]
+    fn rejects_decoder_session_format_mismatch() {
+        for (rate, channels) in [(44_100, 1), (48_000, 2)] {
+            let source = FfmpegProcessSource::new(FfmpegSourceConfig {
+                ffmpeg_binary: "ffmpeg".into(),
+                stream_url: "rtsp://127.0.0.1:8554/camera".into(),
+                sample_rate_hz: rate,
+                channels,
+            });
+            let config = IngestConfig {
+                sensor_id: "MIC-001".into(),
+                sample_rate_hz: 48_000,
+                channels: 1,
+                frame_duration_ms: 20,
+                queue_capacity: 1,
+                max_pcm_bytes: MAX_PCM_BYTES,
+                read_timeout: TestDuration::from_secs(1),
+                reconnect_backoff_initial: TestDuration::ZERO,
+                reconnect_backoff_max: TestDuration::ZERO,
+                max_reconnect_attempts: 1,
+            };
+            assert!(matches!(
+                IngestSession::new_ffmpeg(config, source),
+                Err(IngestError::InvalidConfig(_))
+            ));
+        }
     }
     #[test]
     fn stalled_subprocess_times_out_and_is_reaped() {

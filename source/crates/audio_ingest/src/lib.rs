@@ -496,6 +496,16 @@ impl<S: StreamSource> IngestSession<S> {
     }
 }
 
+impl IngestSession<FfmpegProcessSource> {
+    pub fn new_ffmpeg(
+        config: IngestConfig,
+        source: FfmpegProcessSource,
+    ) -> Result<(Self, Receiver<VolatilePcmFrame>), IngestError> {
+        source.validate_format(config.sample_rate_hz, config.channels)?;
+        IngestSession::new(config, source)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
