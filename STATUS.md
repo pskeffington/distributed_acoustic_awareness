@@ -1,5 +1,15 @@
 # DASAS v0.1.0 checkpoint status
 
+## Native verification update — 2026-12-25
+
+Evidence archive commit: 3a057c6613728d71b367908b60e40e1c0e462821. Reported execution revision: 618b88a8e489238b7516c1c01a412ab5731fe2fe. Git comparison confirms only evidence files changed between these commits.
+
+Darwin arm64, Rust/Cargo 1.100.1: G0–G5 all exit zero, 17 Rust tests passed (7 core, 3 matrix, 7 registry), 79 contract cases across 12 contracts passed. Cargo.lock present. See source/verification/evidence/.
+
+Acceptance: REVIEW — provenance explicitly reports source_state=unbound. The cause of the dirty source state is not established. Do not promote to revision-bound PASS. Run the gates in a fresh detached worktree and archive the resulting evidence. M02 implementation remains gated; design may proceed. Historical checkpoint findings remain preserved.
+
+## Historical checkpoint record
+
 Overall: M00 documents drafted; dependency lock pending. M01 PENDING_LOCAL_VERIFICATION (not passed). M02 to M14 HELD.
 
 ## Acceptance evidence obtained in this environment
