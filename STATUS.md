@@ -1,5 +1,18 @@
 # DASAS v0.1.0 checkpoint status
 
+## M01 acceptance and M02-P01 review
+
+M01 PASS: archived provenance identifies revision 112eb9875487142bdac188a06efc36d911c73c67, Darwin arm64, clean_tracked. All six gates exited zero; failed=0 blocked=0. M02 development authorized.
+
+M02-P01 candidate REJECT (static review; not integrated). Preserve v1 schema and separate volatile Float32 PCM from capture timestamps. Required corrections:
+- FFmpeg read_chunk ignores timeout; implement actual bounded read deadline and child cleanup, with stalled subprocess regression.
+- FrameAssembler push_bytes accepts unbounded chunks; enforce explicit byte ceiling before allocation.
+- IngestSession accepts external SyncSender without enforcing configured capacity; construct bounded channel internally.
+- Reconnect success on spawn alone resets budget; require valid frame progress before reset and test repeated immediate EOF.
+- Eight submitted tests, not nine. Add regressions for these defects and malformed source read lengths.
+- Update local workspace lock entry without unrelated dependency upgrades; run all locked gates. No schema changes.
+- Keep M02-P02 held until P01 passes. Gemini handoffs use plain-text source bundles, not ZIP.
+
 ## Native verification update — 2026-12-25
 
 Evidence archive commit: 3a057c6613728d71b367908b60e40e1c0e462821. Reported execution revision: 618b88a8e489238b7516c1c01a412ab5731fe2fe. Git comparison confirms only evidence files changed between these commits.
