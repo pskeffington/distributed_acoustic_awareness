@@ -1,0 +1,14 @@
+/Users/null/GitHub/distributed_acoustic_awareness/source/target/release/build/serde/2d5170d769d89e46/out/serde-2d5170d769d89e46.d: /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /Users/null/GitHub/distributed_acoustic_awareness/source/target/release/build/serde/1d83099cb16476dc/out/private.rs
+
+/Users/null/GitHub/distributed_acoustic_awareness/source/target/release/build/serde/2d5170d769d89e46/out/libserde-2d5170d769d89e46.rlib: /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /Users/null/GitHub/distributed_acoustic_awareness/source/target/release/build/serde/1d83099cb16476dc/out/private.rs
+
+/Users/null/GitHub/distributed_acoustic_awareness/source/target/release/build/serde/2d5170d769d89e46/out/libserde-2d5170d769d89e46.rmeta: /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /Users/null/GitHub/distributed_acoustic_awareness/source/target/release/build/serde/1d83099cb16476dc/out/private.rs
+
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs:
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs:
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs:
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs:
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs:
+/Users/null/GitHub/distributed_acoustic_awareness/source/target/release/build/serde/1d83099cb16476dc/out/private.rs:
+
+# env-dep:OUT_DIR=/Users/null/GitHub/distributed_acoustic_awareness/source/target/release/build/serde/1d83099cb16476dc/out

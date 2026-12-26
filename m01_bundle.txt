@@ -1,0 +1,1621 @@
+===== FILE: documentation/ROADMAP.md =====
+# DASAS roadmap and milestone status
+
+## Objective and architecture decision — 2026-12-25
+
+Deliver a portable, hardware-adaptive Rust environmental acoustic processing runtime. Sensor count, vendor, site, CPU architecture and optional GPU/GNSS hardware are configuration or capability inputs, not fixed requirements. CPU-only operation is the baseline. GNSS and surveyed geometry gate qualified localization, not acquisition, DSP, health telemetry or non-spatial environmental event detection. Preserve the existing contracts and registry; extend them only through versioned, tested changes.
+
+## Evidence baseline
+
+- Repository workspace currently contains core_contracts and sensor_registry; Cargo.lock is present on main.
+- Maintainer-reported native macOS ARM64 checkpoint: contract checker, fmt, check, strict Clippy, tests and release build exited zero. Exact revision and archived logs must be reconciled before formal M01 acceptance.
+- Maintainer-reported local four-camera bench: all four Opus streams advertised 48 kHz stereo; concurrent 60-second mono Float32 decoding produced 11,520,000 bytes per stream, exit zero, total 46,080,000 bytes. Separate signal tests reported nonzero levels and zero NaN/Inf. These qualify the external relay/decoder path, not the Rust runtime, microphone calibration, packet continuity or capture synchronization.
+- No private site coordinates, credentials, stream tokens or raw audio belong in this public repository.
+
+## Milestone register
+
+| ID | Outcome | Status | Dependencies / acceptance |
+|---|---|---|---|
+| M00 | Architecture and dependency reconciliation | REVIEW | Lockfile present; reconcile documentation and dependencies |
+| M01 | Workspace and canonical contracts | REVIEW | Archive native G0–G5 evidence against exact revision; resolve contract defects |
+| M02 | Portable live acquisition and resource control | READY for design; implementation gated by M01 | Synthetic and live adapters, bounded queues, hardware profiling, four-stream runtime test |
+| M03 | Clock abstraction and optional GNSS | READY for design | Host monotonic clock and uncertainty first; GNSS qualification separately deferred until hardware available |
+| M04 | Geospatial transforms | NOT STARTED | M01; surveyed geometry required for field spatial claims |
+| M05 | DSP engine | NOT STARTED | M02 frames; STFT/features and GCC-PHAT sign regression; cross-sensor timing claims gated by M03 |
+| M06 | Environmental event classification | NOT STARTED | M05; closed non-speech taxonomy and independent evaluation |
+| M07 | Spatial estimation and uncertainty | DEFERRED | M03 capture synchronization, M04 geometry, M05; resolve solver sensor-count/convergence defects |
+| M08 | Multi-sensor event fusion | NOT STARTED | M06 for non-spatial fusion; M07 for spatial fusion |
+| M09 | Authenticated API and metadata persistence | NOT STARTED | M02 health API first; M06/M08 event metadata; resolve authentication/persistence defects |
+| M10 | Local dashboard | NOT STARTED | M09; spatial display gated by M07 |
+| M11 | Optional accelerated/local AI and distributed execution | DEFERRED | CPU baseline benchmark and demonstrated need |
+| M12 | Security and privacy qualification | NOT STARTED | Continuous controls from M02; independent release audit |
+| M13 | Laboratory and field validation | NOT STARTED | Applicable functional gates; separate non-spatial and spatial qualification |
+| M14 | Reproducible reference release | NOT STARTED | M12/M13, locked builds and independent approval |
+
+## Active pass queue
+
+Each pass is owned by the implementation engineer; maintainer accepts evidence after independent review. Preserve prior passing state on failure, record the failing case and do not advance dependent gates. Paths below are proposed, not existing implementations.
+
+| Pass | Preconditions | Work and deliverable | Acceptance evidence |
+|---|---|---|---|
+| M01-P01 | Current main | Reconcile STATUS, lockfile, contract risks and native logs | Exact revision, toolchain, G0–G5 exits; contract regression tests |
+| M02-P01 | M01 accepted | Add audio_ingest adapter and synthetic fixtures; external FFmpeg/go2rtc baseline | Frame boundary, partial read, EOF, invalid sample, timeout and reconnect tests |
+| M02-P02 | P01 | Add hardware_profiler and resource_controller; detect effective CPU quota/affinity and memory limits where supported; explicit unknown capabilities and overrides | Synthetic constrained profiles, checked arithmetic, admission rejection, bounded allocation |
+| M02-P03 | P02 | Add dasas_runtime with dynamic registry, per-sensor acquisition, shared bounded DSP pool and cancellation | Sensor isolation, reconnect, shutdown, queue saturation, explicit discontinuity counters |
+| M03-P01 | M01 contracts; M02 adapter interface | Add clock_provider with monotonic host time, separate wall/source time and explicit uncertainty | Clock jumps, missing source timestamps, GNSS absent startup, no false synchronization |
+| M02-P04 | P03 and M03-P01 | Run live four-stream 60-second and 30-minute qualification; retain metrics only | Per-stream frames, bytes, exits, gaps, queue high-water, RSS, CPU, latency and reconnect evidence |
+| M02-P05 | P04 | Benchmark synthetic 1/2/4/8/16/32 sensors and increase until resource admission limit | Report sustainable capacity per hardware profile, p50/p95/p99 latency, CPU/RSS, drops, queue occupancy; no silent degradation |
+| M05-P01 | M02-P03 | CPU DSP: RMS, peak, spectral features and numerical validation | Analytic fixtures, finite outputs, deterministic tolerances, bounded scratch memory |
+| M09-P01 | M02-P03 | Local authenticated health/metrics API, no raw audio endpoint | Loopback default, authorization and redaction tests |
+| M10-P01 | M09-P01 | Non-spatial dashboard | Sensor status, resource budgets, timing quality and degradation indicators |
+
+## Resource contract
+
+For N sensors, sample rate f, channels C, bytes/sample B and buffer duration T, PCM memory is N*f*C*B*T bytes and decoded throughput is 8*N*f*C*B bits/s. Include decoder, queues, DSP scratch, model memory and process overhead separately. Use checked arithmetic and configurable hard limits. Initial 48 kHz mono Float32, 20 ms frames: 960 samples / 3840 bytes per frame. Four streams require 6.144 Mbps decoded PCM; upstream encoded/video bandwidth is separate and must be measured.
+
+Discover effective resources, reserve configurable headroom, admit only sustainable workloads and prioritize acquisition/health over optional inference. Bound every queue and buffer; report drops, gaps and degraded state explicitly. Do not silently resample, alter timing or spill raw audio to disk. GPU and distributed backends require measured benefit and separate qualification. Target macOS/Linux ARM64/x86-64; embedded capacity is measured, not assumed.
+
+## Release and risk gates
+
+- GNSS absence is not a startup failure; host receipt timestamps are not synchronized capture timestamps. Localization remains disabled until timing and geometry qualify.
+- Identical stereo summary statistics do not prove channel identity; qualify sample-level residuals before declaring duplicated mono.
+- Preserve privacy by default: volatile bounded audio, no speech transcription or speaker identification, external credentials, authenticated metadata access and redacted logs.
+- External relay TLS trust, upstream video overhead, clock continuity, gain calibration and long-duration reliability remain open.
+- Require locked fmt/check/Clippy/test/release gates, resource saturation and failure injection, and independent security/acceptance review. Record hardware, OS, toolchain, revision, commands, exit codes and benchmark parameters.
+- Keep the existing historical checkpoint status as provenance; reconcile current evidence in M01-P01 rather than retroactively claiming execution.
+
+## M01-P01 reconciliation — 2026-12-25
+
+Archived native evidence in source/verification/evidence records G0–G5 exit zero, 15 Rust tests passed, and 79 contract cases matched expectations. Toolchain: cargo/rustc 1.100.1. Evidence and lockfile are associated with commit d27abed4de4f55bd13fcf78a8311fd69fb5f182b; comparison to 74e8dd0d0930ac3ed7c9949c38832560bd254e9d shows only ROADMAP.md changed. The logs do not embed a tested revision or source digest, so formal acceptance remains REVIEW pending maintainer confirmation or a fresh revision-bound run. Historical STATUS and CHECKPOINT_REPORT are retained as provenance.
+
+### Gemini implementation handoff
+
+Supply actual files from main, not an inventory: ROADMAP.md, STATUS.md, CHECKPOINT_REPORT.md, source/Cargo.toml, source/Cargo.lock, core_contracts validation and case matrix, and verification evidence. Gemini is responsible for complete Rust source patches, deterministic fixtures and static review. Native execution and independent acceptance remain separate. Preserve existing interfaces; do not claim executed tests without logs.
+
+### Next pass (design only until M01 acceptance)
+
+Retain the canonical sequence: M02-P01 audio_ingest, then M02-P02 hardware_profiler and resource_controller. Do not introduce duplicate crates under alternative names. Define CPU-only operation, optional GNSS, bounded volatile PCM, explicit discontinuities, checked resource arithmetic, unknown capability states and CPU fallback. Hardware probes must account for process affinity, cgroup hierarchy and memory ceilings where supported. No localization claims from host receipt timestamps. No raw audio persistence or speech identification.
+
+M02-P01 acceptance: synthetic frame assembly, partial reads, EOF, nonfinite sample rejection, timeout, reconnect and bounded queue tests; locked workspace gates. M02-P02 acceptance: constrained synthetic hardware profiles, admission rejection, checked allocation and graceful overload. Return complete files and exact commands. Thank you for preserving reproducibility.
+
+## Historical checkpoint roadmap
+
+| Milestone | Assignment | Status at this checkpoint | Prerequisite |
+|---|---|---|---|
+| M00 | Architecture, requirements, dependency reconciliation | Documents drafted; dependency pins not yet locked | Rust host with registry access |
+| M01 | Workspace and canonical contracts | PENDING_LOCAL_VERIFICATION | Gates G1 to G5 pass; `Cargo.lock` committed |
+| M02 | Synthetic audio and acquisition interfaces | HELD | M01 accepted |
+| M03 | GNSS timing and clock quality | HELD | M02 accepted |
+| M04 | Geospatial transforms | HELD | M03 accepted |
+| M05 | DSP engine (GCC-PHAT, STFT, features) | HELD | M04 accepted; prototype GCC-PHAT sign defect resolved |
+| M06 | Acoustic event classification | HELD | M05 accepted |
+| M07 | Spatial estimation and uncertainty | HELD | M06 accepted; solver sensor-count and convergence defects resolved |
+| M08 | Multi-sensor fusion | HELD | M07 accepted |
+| M09 | PostgreSQL persistence and authenticated API | HELD | M08 accepted; authentication and persistence defects resolved |
+| M10 | Spatial dashboard | HELD | M09 accepted |
+| M11 | Optional local AI integration | HELD | M10 accepted |
+| M12 | Security and privacy qualification | HELD | M11 accepted |
+| M13 | Laboratory and field validation | HELD | M12 accepted |
+| M14 | Reproducible reference release | HELD | M13 accepted |
+
+
+===== FILE: STATUS.md =====
+# DASAS v0.1.0 checkpoint status
+
+Overall: M00 documents drafted; dependency lock pending. M01 PENDING_LOCAL_VERIFICATION (not passed). M02 to M14 HELD.
+
+## Acceptance evidence obtained in this environment
+
+| Gate | Command | Result | Evidence |
+|---|---|---|---|
+| G0 | `python3 verification/contract_checker.py` | exit 0; 79 of 79 cases, 12 of 12 base documents, 11 of 11 self-tests, 12 of 12 coverage checks, subset enforced, digest fixture verified | test-results/10_contract_checker.log |
+| Lexical | delimiter balance over 10 Rust files | pass; lexical only, not a compile | test-results/20_rust_delimiter_balance.log |
+| G1 | `cargo fmt --all -- --check` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| G2 | `cargo check --workspace --locked` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| G3 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| G4 | `cargo test --workspace --locked` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| G5 | `cargo build --workspace --release --locked` | NOT_EXECUTED (cargo absent) | test-results/gate_summary.txt |
+| L | `Cargo.lock` generation | NOT_EXECUTED; lockfile absent; crates index unresolvable from this host | test-results/00_toolchain.log |
+
+Environment: Linux with Python 3.12.3, zip, unzip and sha256sum. No Rust toolchain. No DNS resolution for the crates index.
+
+## Defect and risk register
+
+| ID | Severity | Item | Status |
+|---|---|---|---|
+| R-01 | High | Rust sources have never been compiled, linted or tested | Open; execute `verification/run_checkpoint_checks.sh` on a Rust host |
+| R-02 | Medium | rustfmt conformance not verified; formatting diffs are expected | Open; run `cargo fmt --all` before G1 |
+| R-03 | High | `Cargo.lock` absent; `--locked` gates cannot run | Open; generate and commit on a registry-enabled host |
+| R-04 | High | Prototype sources (`dsp_engine`, `localization`, `api_gateway`, `sql/migrations`, `deployment`) were not present in uploads at this checkpoint | Open; prior register items DEF-005 to DEF-008 describe those files and are unverified here |
+| R-05 | Medium | Prior draft listed `dsp_engine`, `localization` and `api_gateway` as workspace members without sources | Resolved by removal from workspace; restore when sources are supplied |
+| R-06 | Medium | Prior draft pinned unused dependencies (`sqlx`, `axum`, `rustfft`, `nalgebra`, `schemars`, `uuid`, `tracing`) with unverified versions | Resolved by removal; reintroduce per milestone with verified versions |
+| R-07 | Low | Prior draft asserted a license in workspace metadata | Resolved by removal; license selection is an owner decision |
+| R-08 | Medium | Schema and Rust parity depends on the shared case matrix, which has not yet run in Rust | Open until G4 passes |
+| S-01 | High | Spec defect 1: GCC-PHAT delay sign contradiction | Open; M05 |
+| S-02 | High | Spec defect 2: 3D solver accepts too few sensors | Partially addressed: contract requires at least 4 sensors for an estimated position; solver open until M07 |
+| S-03 | High | Spec defect 3: convergence treated as correctness | Open; M07 |
+| S-04 | Medium | Spec defect 4: dependency versions unverified | Open until lock generated |
+| S-05 | High | Spec defect 5: API lacks authentication and persistence | Open; M09 |
+| S-06 | Medium | Spec defect 6: numerical input validation | Partially addressed in contracts (non-finite and range checks); processing inputs open |
+| S-07 | Medium | Spec defect 7: Rust structures versus database contracts | Partially addressed; no database schema exists yet |
+
+## Scope of this checkpoint
+
+Included: contracts (12), registry (deterministic, site-bound), schemas (12), synthetic fixtures, checker, gate runner, documentation.
+
+Excluded by design: hardware adapters, DSP, classifier, localization solver, persistence, API, dashboard, live camera integration.
+
+===== FILE: CHECKPOINT_REPORT.md =====
+# Checkpoint report: dasas-v0.1.0-m01-development
+
+## Result
+
+M01 is PENDING_LOCAL_VERIFICATION. The Rust gates G1 to G5 were not executed because no Rust toolchain exists in this environment and the crates index is unreachable. No gate is reported as passed. The Python contract checker and the lexical checks did execute; their results are in `test-results/`.
+
+## Reproduction
+
+From `source/` on a Rust host:
+
+1. `bash verification/run_checkpoint_checks.sh` records the probe and the first gate results.
+2. `cargo fmt --all` normalizes formatting, which this checkpoint did not verify.
+3. `cargo generate-lockfile` produces `Cargo.lock`, which must be committed.
+4. `bash verification/run_checkpoint_checks.sh` re-runs all gates. The script exits 0 only when every gate executes and passes.
+
+## Changed-file inventory
+
+Baseline: none. Every file in this archive is new at v0.1.0. The full inventory is `test-results/file_inventory.txt`.
+
+## Dependency lockfile
+
+Absent by necessity. Generating it requires access to the crates index, which is unreachable here. Declared requirements are in `source/Cargo.toml` and `source/crates/*/Cargo.toml`.
+
+## Build and test evidence
+
+| Evidence | Location | Outcome |
+|---|---|---|
+| Toolchain probe | test-results/00_toolchain.log | cargo, rustc, rustfmt and cargo-clippy missing; crates index unresolvable |
+| Contract checker | test-results/10_contract_checker.log | exit 0; 79 of 79 cases match their expectations |
+| Lexical delimiter check | test-results/20_rust_delimiter_balance.log | 10 of 10 files balanced; not a compile |
+| Gate summary | test-results/gate_summary.txt | checker exit 0; 6 gates NOT_EXECUTED |
+
+## Architecture decisions
+
+See `documentation/ARCHITECTURE.md`, decisions D-001 to D-010.
+
+## Outstanding defects
+
+See `STATUS.md`, register R-01 to R-08 and S-01 to S-07.
+
+## Next milestone prerequisites
+
+M02 is held until M01 passes G1 to G5, `Cargo.lock` is committed, and the case matrix passes under `cargo test`.
+
+## Archive integrity
+
+Integrity is verified after packaging by extracting the archive into an empty directory and running `sha256sum -c` against `MANIFEST.sha256`. The result is reported with the delivery.
+
+===== FILE: source/Cargo.toml =====
+[workspace]
+resolver = "2"
+members = [
+    "crates/core_contracts",
+    "crates/sensor_registry",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+===== FILE: source/crates/core_contracts/Cargo.toml =====
+[package]
+name = "core_contracts"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+===== FILE: source/crates/core_contracts/src/acoustic.rs =====
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+use crate::error::ContractError;
+use crate::site::PositionEnu;
+use crate::validation::{
+    require_finite, require_identifier, require_in_range, require_reference,
+    require_schema_version, require_text, require_that, Validate,
+};
+
+const BUFFER_REFERENCE_PREFIX: &str = "buffer://";
+const MAX_EVENT_DURATION_MS: f64 = 60_000.0;
+const PEAK_FLOOR_DBFS: f64 = -200.0;
+const MAX_LOCALIZATION_RESIDUAL_M: f64 = 10_000.0;
+const COVARIANCE_RELATIVE_TOLERANCE: f64 = 1e-9;
+const MIN_SENSORS_FOR_UNCONSTRAINED_3D_TDOA: usize = 4;
+const MAX_SENSORS_PER_EVENT: usize = 64;
+const PROHIBITED_CLASSIFICATION_LABELS: [&str; 5] =
+    ["speech", "speaker", "voice", "conversation", "transcript"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AudioEncoding {
+    #[serde(rename = "pcm_s16le")]
+    Sixteen,
+    #[serde(rename = "pcm_s24le")]
+    TwentyFour,
+    #[serde(rename = "pcm_s32le")]
+    ThirtyTwo,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioFrame {
+    pub schema_version: String,
+    pub sensor_id: String,
+    pub sequence_number: u64,
+    pub capture_timestamp_utc: DateTime<Utc>,
+    pub sample_rate_hz: u32,
+    pub sample_count: u32,
+    pub channels: u8,
+    pub encoding: AudioEncoding,
+    pub payload_ref: String,
+}
+
+impl Validate for AudioFrame {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("sensor_id", &self.sensor_id)?;
+        require_that(
+            (8_000..=192_000).contains(&self.sample_rate_hz),
+            "sample_rate_hz",
+            "must lie within [8000, 192000] Hz",
+        )?;
+        require_that(
+            (1..=self.sample_rate_hz).contains(&self.sample_count),
+            "sample_count",
+            "must lie within [1, sample_rate_hz]; frames are limited to one second",
+        )?;
+        require_that(
+            (1..=8).contains(&self.channels),
+            "channels",
+            "must lie within [1, 8]",
+        )?;
+        require_reference(
+            "payload_ref",
+            &self.payload_ref,
+            BUFFER_REFERENCE_PREFIX,
+            "must be buffer://<identifier>; persistent raw-audio references are not permitted",
+        )
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SensorObservation {
+    pub schema_version: String,
+    pub observation_id: String,
+    pub sensor_id: String,
+    pub site_id: String,
+    pub onset_utc: DateTime<Utc>,
+    pub duration_ms: f64,
+    pub snr_db: f64,
+    pub peak_dbfs: f64,
+}
+
+impl Validate for SensorObservation {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("observation_id", &self.observation_id)?;
+        require_identifier("sensor_id", &self.sensor_id)?;
+        require_identifier("site_id", &self.site_id)?;
+        require_finite("duration_ms", self.duration_ms)?;
+        require_that(
+            self.duration_ms > 0.0 && self.duration_ms <= MAX_EVENT_DURATION_MS,
+            "duration_ms",
+            "must lie within (0, 60000] ms",
+        )?;
+        require_finite("snr_db", self.snr_db)?;
+        require_in_range("peak_dbfs", self.peak_dbfs, PEAK_FLOOR_DBFS, 0.0)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClassificationResult {
+    pub schema_version: String,
+    pub label: String,
+    pub confidence: Option<f64>,
+    pub model_version: Option<String>,
+}
+
+impl Validate for ClassificationResult {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("label", &self.label)?;
+        let lowered = self.label.to_ascii_lowercase();
+        require_that(
+            !PROHIBITED_CLASSIFICATION_LABELS.contains(&lowered.as_str()),
+            "label",
+            "speech, speaker and transcript labels are prohibited",
+        )?;
+        if let Some(confidence) = self.confidence {
+            require_in_range("confidence", confidence, 0.0, 1.0)?;
+        }
+        if let Some(version) = &self.model_version {
+            require_text("model_version", version, 64)?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LocalizationStatus {
+    Estimated,
+    Unresolved,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalizationResult {
+    pub schema_version: String,
+    pub status: LocalizationStatus,
+    pub position: Option<PositionEnu>,
+    pub covariance_m2: Option<[f64; 6]>,
+    pub residual_m: Option<f64>,
+    pub unresolved_reason: Option<String>,
+}
+
+impl Validate for LocalizationResult {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        match self.status {
+            LocalizationStatus::Estimated => {
+                let position = self.position.as_ref().ok_or(ContractError::InvalidValue {
+                    field: "position",
+                    reason: "required when status is estimated",
+                })?;
+                position.validate()?;
+                let covariance = self.covariance_m2.ok_or(ContractError::InvalidValue {
+                    field: "covariance_m2",
+                    reason: "required when status is estimated",
+                })?;
+                validate_covariance(covariance)?;
+                let residual = self.residual_m.ok_or(ContractError::InvalidValue {
+                    field: "residual_m",
+                    reason: "required when status is estimated",
+                })?;
+                require_in_range("residual_m", residual, 0.0, MAX_LOCALIZATION_RESIDUAL_M)?;
+                require_that(
+                    self.unresolved_reason.is_none(),
+                    "unresolved_reason",
+                    "must be absent when status is estimated",
+                )
+            }
+            LocalizationStatus::Unresolved => {
+                require_that(
+                    self.position.is_none()
+                        && self.covariance_m2.is_none()
+                        && self.residual_m.is_none(),
+                    "status",
+                    "unresolved results must not carry position, covariance or residual",
+                )?;
+                let reason =
+                    self.unresolved_reason
+                        .as_deref()
+                        .ok_or(ContractError::InvalidValue {
+                            field: "unresolved_reason",
+                            reason: "required when status is unresolved",
+                        })?;
+                require_text("unresolved_reason", reason, 200)
+            }
+        }
+    }
+}
+
+fn validate_covariance(covariance: [f64; 6]) -> Result<(), ContractError> {
+    for value in covariance {
+        require_finite("covariance_m2", value)?;
+    }
+    let [xx, xy, xz, yy, yz, zz] = covariance;
+    require_that(
+        xx > 0.0 && yy > 0.0 && zz > 0.0,
+        "covariance_m2",
+        "diagonal variances must be strictly positive",
+    )?;
+    let scale = xx.max(yy).max(zz);
+    let minor_tolerance = COVARIANCE_RELATIVE_TOLERANCE * scale * scale;
+    let determinant_tolerance = minor_tolerance * scale;
+    let minor_xy = xx * yy - xy * xy;
+    let minor_xz = xx * zz - xz * xz;
+    let minor_yz = yy * zz - yz * yz;
+    let determinant = xx * minor_yz - xy * (xy * zz - yz * xz) + xz * (xy * yz - yy * xz);
+    require_that(
+        minor_xy >= -minor_tolerance
+            && minor_xz >= -minor_tolerance
+            && minor_yz >= -minor_tolerance,
+        "covariance_m2",
+        "two-by-two principal minors must be non-negative",
+    )?;
+    require_that(
+        determinant >= -determinant_tolerance,
+        "covariance_m2",
+        "covariance must be positive semidefinite",
+    )
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EventQuality {
+    pub signal_to_noise_db: Option<f64>,
+    pub timing_uncertainty_ns: Option<u64>,
+}
+
+impl Validate for EventQuality {
+    fn validate(&self) -> Result<(), ContractError> {
+        if let Some(snr) = self.signal_to_noise_db {
+            require_finite("signal_to_noise_db", snr)?;
+        }
+        if let Some(uncertainty) = self.timing_uncertainty_ns {
+            require_that(
+                uncertainty > 0,
+                "timing_uncertainty_ns",
+                "must be positive when present",
+            )?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VerificationStatus {
+    Unverified,
+    Verified,
+    Rejected,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AcousticEvent {
+    pub schema_version: String,
+    pub event_id: String,
+    pub site_id: String,
+    pub timestamp_utc: Option<DateTime<Utc>>,
+    pub sensor_ids: Vec<String>,
+    pub classification: Option<ClassificationResult>,
+    pub location: LocalizationResult,
+    pub quality: EventQuality,
+    pub verification_status: VerificationStatus,
+}
+
+impl Validate for AcousticEvent {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("event_id", &self.event_id)?;
+        require_identifier("site_id", &self.site_id)?;
+        require_that(
+            (1..=MAX_SENSORS_PER_EVENT).contains(&self.sensor_ids.len()),
+            "sensor_ids",
+            "must contain between 1 and 64 sensors",
+        )?;
+        for sensor_id in &self.sensor_ids {
+            require_identifier("sensor_ids", sensor_id)?;
+        }
+        let distinct_sensors = self.sensor_ids.iter().collect::<BTreeSet<_>>().len();
+        require_that(
+            distinct_sensors == self.sensor_ids.len(),
+            "sensor_ids",
+            "sensor identifiers must be unique",
+        )?;
+        if self.location.status == LocalizationStatus::Estimated {
+            require_that(
+                self.sensor_ids.len() >= MIN_SENSORS_FOR_UNCONSTRAINED_3D_TDOA,
+                "sensor_ids",
+                "an estimated three-dimensional position requires at least four sensors",
+            )?;
+        }
+        if let Some(classification) = &self.classification {
+            classification.validate()?;
+        }
+        self.location.validate()?;
+        self.quality.validate()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::validation::SCHEMA_VERSION_V1;
+
+    #[test]
+    fn covariance_accepts_positive_semidefinite_matrices() {
+        assert!(validate_covariance([4.0, 0.5, 0.0, 9.0, 0.0, 1.0]).is_ok());
+    }
+
+    #[test]
+    fn covariance_rejects_indefinite_degenerate_and_nonfinite_matrices() {
+        assert!(validate_covariance([1.0, 2.0, 0.0, 1.0, 0.0, 1.0]).is_err());
+        assert!(validate_covariance([0.09, 0.0, 0.0, 0.04, 0.0, 0.0]).is_err());
+        assert!(validate_covariance([f64::NAN, 0.0, 0.0, 1.0, 0.0, 1.0]).is_err());
+    }
+
+    #[test]
+    fn prohibited_labels_are_rejected_case_insensitively() {
+        let mut result = ClassificationResult {
+            schema_version: SCHEMA_VERSION_V1.to_string(),
+            label: "Speech".to_string(),
+            confidence: None,
+            model_version: None,
+        };
+        assert!(result.validate().is_err());
+        result.label = "glass_break".to_string();
+        assert!(result.validate().is_ok());
+    }
+}
+
+===== FILE: source/crates/core_contracts/src/environment.rs =====
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+
+use crate::error::ContractError;
+use crate::validation::{require_identifier, require_in_range, require_schema_version, Validate};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnvironmentalMeasurement {
+    pub schema_version: String,
+    pub site_id: String,
+    pub measured_at_utc: DateTime<Utc>,
+    pub temperature_c: f64,
+    pub relative_humidity_pct: Option<f64>,
+    pub pressure_hpa: Option<f64>,
+}
+
+impl Validate for EnvironmentalMeasurement {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("site_id", &self.site_id)?;
+        require_in_range("temperature_c", self.temperature_c, -60.0, 60.0)?;
+        if let Some(humidity) = self.relative_humidity_pct {
+            require_in_range("relative_humidity_pct", humidity, 0.0, 100.0)?;
+        }
+        if let Some(pressure) = self.pressure_hpa {
+            require_in_range("pressure_hpa", pressure, 300.0, 1_100.0)?;
+        }
+        Ok(())
+    }
+}
+
+===== FILE: source/crates/core_contracts/src/error.rs =====
+use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Error)]
+pub enum ContractError {
+    #[error("malformed contract document: {0}")]
+    Malformed(String),
+    #[error("unsupported schema_version '{found}', expected '{expected}'")]
+    UnsupportedSchemaVersion {
+        found: String,
+        expected: &'static str,
+    },
+    #[error("field '{field}' must not be empty")]
+    EmptyField { field: &'static str },
+    #[error("field '{field}' exceeds {max_chars} characters")]
+    TextTooLong {
+        field: &'static str,
+        max_chars: usize,
+    },
+    #[error("field '{field}' value {value} is outside [{min}, {max}]")]
+    OutOfRange {
+        field: &'static str,
+        value: f64,
+        min: f64,
+        max: f64,
+    },
+    #[error("field '{field}' must be finite")]
+    NonFinite { field: &'static str },
+    #[error("field '{field}' is invalid: {reason}")]
+    InvalidValue {
+        field: &'static str,
+        reason: &'static str,
+    },
+}
+
+===== FILE: source/crates/core_contracts/src/governance.rs =====
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+
+use crate::error::ContractError;
+use crate::validation::{
+    require_identifier, require_schema_version, require_text, require_that, Validate,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AlertSeverity {
+    Info,
+    Advisory,
+    Warning,
+    Critical,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AlertRecord {
+    pub schema_version: String,
+    pub alert_id: String,
+    pub site_id: String,
+    pub event_id: String,
+    pub created_at_utc: DateTime<Utc>,
+    pub severity: AlertSeverity,
+    pub summary: String,
+    pub acknowledged: bool,
+}
+
+impl Validate for AlertRecord {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("alert_id", &self.alert_id)?;
+        require_identifier("site_id", &self.site_id)?;
+        require_identifier("event_id", &self.event_id)?;
+        require_text("summary", &self.summary, 280)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VerificationRecord {
+    pub schema_version: String,
+    pub verification_id: String,
+    pub milestone: String,
+    pub executed_at_utc: DateTime<Utc>,
+    pub passed: bool,
+    pub artifact_sha256: String,
+    pub notes: String,
+}
+
+impl Validate for VerificationRecord {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("verification_id", &self.verification_id)?;
+        require_identifier("milestone", &self.milestone)?;
+        require_that(
+            is_lowercase_sha256(&self.artifact_sha256),
+            "artifact_sha256",
+            "must be 64 lowercase hexadecimal characters",
+        )?;
+        require_that(
+            self.notes.chars().count() <= 4_000,
+            "notes",
+            "must not exceed 4000 characters",
+        )
+    }
+}
+
+fn is_lowercase_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+===== FILE: source/crates/core_contracts/src/lib.rs =====
+#![forbid(unsafe_code)]
+
+mod acoustic;
+mod environment;
+mod error;
+mod governance;
+mod site;
+mod timing;
+mod validation;
+
+pub use acoustic::{
+    AcousticEvent, AudioEncoding, AudioFrame, ClassificationResult, EventQuality,
+    LocalizationResult, LocalizationStatus, SensorObservation, VerificationStatus,
+};
+pub use environment::EnvironmentalMeasurement;
+pub use error::ContractError;
+pub use governance::{AlertRecord, AlertSeverity, VerificationRecord};
+pub use site::{
+    AudioConfig, CalibrationRecord, PositionEnu, ReferenceFrame, SensorDefinition, SensorStatus,
+    SiteDefinition, TimingMetadata,
+};
+pub use timing::{ClockSource, ClockState};
+pub use validation::{parse_validated, Validate, SCHEMA_VERSION_V1};
+
+===== FILE: source/crates/core_contracts/src/site.rs =====
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+
+use crate::error::ContractError;
+use crate::timing::ClockSource;
+use crate::validation::{
+    require_finite, require_identifier, require_in_range, require_reference,
+    require_schema_version, require_text, require_that, Validate,
+};
+
+const MAX_SITE_LOCAL_OFFSET_M: f64 = 100_000.0;
+const SECRET_REFERENCE_PREFIX: &str = "secret://";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum ReferenceFrame {
+    Enu,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PositionEnu {
+    pub reference_frame: ReferenceFrame,
+    pub x_m: f64,
+    pub y_m: f64,
+    pub z_m: f64,
+}
+
+impl Validate for PositionEnu {
+    fn validate(&self) -> Result<(), ContractError> {
+        for (field, value) in [
+            ("position.x_m", self.x_m),
+            ("position.y_m", self.y_m),
+            ("position.z_m", self.z_m),
+        ] {
+            require_in_range(
+                field,
+                value,
+                -MAX_SITE_LOCAL_OFFSET_M,
+                MAX_SITE_LOCAL_OFFSET_M,
+            )?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioConfig {
+    pub sample_rate_hz: u32,
+    pub channels: u8,
+    pub bit_depth: u8,
+}
+
+impl Validate for AudioConfig {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_that(
+            (8_000..=192_000).contains(&self.sample_rate_hz),
+            "audio.sample_rate_hz",
+            "must lie within [8000, 192000] Hz",
+        )?;
+        require_that(
+            (1..=8).contains(&self.channels),
+            "audio.channels",
+            "must lie within [1, 8]",
+        )?;
+        require_that(
+            matches!(self.bit_depth, 16 | 24 | 32),
+            "audio.bit_depth",
+            "must be 16, 24 or 32 bits",
+        )
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TimingMetadata {
+    pub reference: ClockSource,
+    pub offset_ns: Option<i64>,
+    pub uncertainty_ns: Option<u64>,
+    pub calibrated: bool,
+}
+
+impl Validate for TimingMetadata {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_that(
+            self.uncertainty_ns != Some(0),
+            "timing.uncertainty_ns",
+            "must be positive when present",
+        )?;
+        require_that(
+            !self.calibrated || (self.offset_ns.is_some() && self.uncertainty_ns.is_some()),
+            "timing",
+            "calibrated timing requires offset_ns and uncertainty_ns",
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SensorStatus {
+    Unverified,
+    Calibrating,
+    Active,
+    Degraded,
+    Retired,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SensorDefinition {
+    pub schema_version: String,
+    pub sensor_id: String,
+    pub site_id: String,
+    pub sensor_type: String,
+    pub vendor: String,
+    pub position: Option<PositionEnu>,
+    pub audio: AudioConfig,
+    pub timing: TimingMetadata,
+    pub stream_reference: String,
+    pub status: SensorStatus,
+}
+
+impl Validate for SensorDefinition {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("sensor_id", &self.sensor_id)?;
+        require_identifier("site_id", &self.site_id)?;
+        require_identifier("sensor_type", &self.sensor_type)?;
+        require_identifier("vendor", &self.vendor)?;
+        if let Some(position) = &self.position {
+            position.validate()?;
+        }
+        self.audio.validate()?;
+        self.timing.validate()?;
+        require_reference(
+            "stream_reference",
+            &self.stream_reference,
+            SECRET_REFERENCE_PREFIX,
+            "must be secret://<identifier>; raw URLs and inline credentials are not permitted",
+        )
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SiteDefinition {
+    pub schema_version: String,
+    pub site_id: String,
+    pub name: String,
+    pub origin_lat_deg: f64,
+    pub origin_lon_deg: f64,
+    pub origin_alt_m: f64,
+    pub site_plan_ref: Option<String>,
+}
+
+impl Validate for SiteDefinition {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("site_id", &self.site_id)?;
+        require_text("name", &self.name, 128)?;
+        require_in_range("origin_lat_deg", self.origin_lat_deg, -90.0, 90.0)?;
+        require_in_range("origin_lon_deg", self.origin_lon_deg, -180.0, 180.0)?;
+        require_finite("origin_alt_m", self.origin_alt_m)?;
+        if let Some(reference) = &self.site_plan_ref {
+            require_text("site_plan_ref", reference, 256)?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CalibrationRecord {
+    pub schema_version: String,
+    pub calibration_id: String,
+    pub site_id: String,
+    pub sensor_id: String,
+    pub performed_at_utc: DateTime<Utc>,
+    pub method: String,
+    pub residual_timing_ns: i64,
+    pub residual_position_m: f64,
+    pub verified: bool,
+}
+
+impl Validate for CalibrationRecord {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("calibration_id", &self.calibration_id)?;
+        require_identifier("site_id", &self.site_id)?;
+        require_identifier("sensor_id", &self.sensor_id)?;
+        require_identifier("method", &self.method)?;
+        require_in_range(
+            "residual_position_m",
+            self.residual_position_m,
+            0.0,
+            MAX_SITE_LOCAL_OFFSET_M,
+        )
+    }
+}
+
+===== FILE: source/crates/core_contracts/src/timing.rs =====
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+
+use crate::error::ContractError;
+use crate::validation::{
+    require_identifier, require_in_range, require_schema_version, require_that, Validate,
+};
+
+const MAX_ABSOLUTE_DRIFT_PPB: f64 = 1_000_000.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClockSource {
+    Gnss,
+    Ptp,
+    Ntp,
+    LocalOscillator,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClockState {
+    pub schema_version: String,
+    pub sensor_id: String,
+    pub measured_at_utc: DateTime<Utc>,
+    pub source: ClockSource,
+    pub offset_ns: i64,
+    pub drift_ppb: f64,
+    pub uncertainty_ns: u64,
+    pub locked: bool,
+}
+
+impl Validate for ClockState {
+    fn validate(&self) -> Result<(), ContractError> {
+        require_schema_version(&self.schema_version)?;
+        require_identifier("sensor_id", &self.sensor_id)?;
+        require_in_range(
+            "drift_ppb",
+            self.drift_ppb,
+            -MAX_ABSOLUTE_DRIFT_PPB,
+            MAX_ABSOLUTE_DRIFT_PPB,
+        )?;
+        require_that(
+            self.uncertainty_ns > 0,
+            "uncertainty_ns",
+            "must be positive",
+        )
+    }
+}
+
+===== FILE: source/crates/core_contracts/src/validation.rs =====
+use serde::de::DeserializeOwned;
+
+use crate::error::ContractError;
+
+pub const SCHEMA_VERSION_V1: &str = "1.0.0";
+
+pub trait Validate {
+    fn validate(&self) -> Result<(), ContractError>;
+}
+
+pub fn parse_validated<T>(document: &str) -> Result<T, ContractError>
+where
+    T: DeserializeOwned + Validate,
+{
+    let value: T = serde_json::from_str(document)
+        .map_err(|error| ContractError::Malformed(error.to_string()))?;
+    value.validate()?;
+    Ok(value)
+}
+
+pub(crate) fn require_that(
+    condition: bool,
+    field: &'static str,
+    reason: &'static str,
+) -> Result<(), ContractError> {
+    if condition {
+        Ok(())
+    } else {
+        Err(ContractError::InvalidValue { field, reason })
+    }
+}
+
+pub(crate) fn require_schema_version(found: &str) -> Result<(), ContractError> {
+    if found == SCHEMA_VERSION_V1 {
+        Ok(())
+    } else {
+        Err(ContractError::UnsupportedSchemaVersion {
+            found: found.to_string(),
+            expected: SCHEMA_VERSION_V1,
+        })
+    }
+}
+
+pub(crate) fn require_text(
+    field: &'static str,
+    value: &str,
+    max_chars: usize,
+) -> Result<(), ContractError> {
+    if value.trim().is_empty() {
+        return Err(ContractError::EmptyField { field });
+    }
+    if value.chars().count() > max_chars {
+        return Err(ContractError::TextTooLong { field, max_chars });
+    }
+    Ok(())
+}
+
+pub(crate) fn require_identifier(field: &'static str, value: &str) -> Result<(), ContractError> {
+    require_that(
+        is_identifier(value),
+        field,
+        "must match ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+    )
+}
+
+pub(crate) fn require_finite(field: &'static str, value: f64) -> Result<(), ContractError> {
+    if value.is_finite() {
+        Ok(())
+    } else {
+        Err(ContractError::NonFinite { field })
+    }
+}
+
+pub(crate) fn require_in_range(
+    field: &'static str,
+    value: f64,
+    min: f64,
+    max: f64,
+) -> Result<(), ContractError> {
+    require_finite(field, value)?;
+    if (min..=max).contains(&value) {
+        Ok(())
+    } else {
+        Err(ContractError::OutOfRange {
+            field,
+            value,
+            min,
+            max,
+        })
+    }
+}
+
+pub(crate) fn require_reference(
+    field: &'static str,
+    value: &str,
+    prefix: &str,
+    reason: &'static str,
+) -> Result<(), ContractError> {
+    let is_valid = value.strip_prefix(prefix).is_some_and(is_identifier);
+    require_that(is_valid, field, reason)
+}
+
+fn is_identifier(value: &str) -> bool {
+    let mut characters = value.chars();
+    let starts_alphanumeric = characters
+        .next()
+        .is_some_and(|first| first.is_ascii_alphanumeric());
+    starts_alphanumeric
+        && value.len() <= 64
+        && characters.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn identifier_rule_matches_schema_pattern() {
+        assert!(is_identifier("A"));
+        assert!(is_identifier("MIC-001_b"));
+        assert!(is_identifier(&"a".repeat(64)));
+        assert!(!is_identifier(&"a".repeat(65)));
+        assert!(!is_identifier(""));
+        assert!(!is_identifier("-leading"));
+        assert!(!is_identifier("has space"));
+        assert!(!is_identifier("dot.separated"));
+    }
+
+    #[test]
+    fn non_finite_values_are_reported_before_range_violations() {
+        assert_eq!(
+            require_in_range("value", f64::NAN, 0.0, 1.0),
+            Err(ContractError::NonFinite { field: "value" })
+        );
+        assert!(matches!(
+            require_in_range("value", 2.0, 0.0, 1.0),
+            Err(ContractError::OutOfRange { .. })
+        ));
+        assert!(require_in_range("value", 1.0, 0.0, 1.0).is_ok());
+    }
+
+    #[test]
+    fn schema_version_must_match_exactly() {
+        assert!(require_schema_version("1.0.0").is_ok());
+        assert!(require_schema_version("1.0").is_err());
+    }
+}
+
+===== FILE: source/crates/core_contracts/tests/case_matrix.rs =====
+use core_contracts::{
+    parse_validated, AcousticEvent, AlertRecord, AudioFrame, CalibrationRecord,
+    ClassificationResult, ClockState, ContractError, EnvironmentalMeasurement, LocalizationResult,
+    SensorDefinition, SensorObservation, SiteDefinition, Validate, VerificationRecord,
+};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde_json::Value;
+
+const CASE_MATRIX: &str = include_str!("../../../tests/synthetic/cases.json");
+
+const CONTRACTS: [&str; 12] = [
+    "site.v1",
+    "sensor.v1",
+    "audio-frame.v1",
+    "clock-state.v1",
+    "calibration.v1",
+    "observation.v1",
+    "classification.v1",
+    "localization.v1",
+    "acoustic-event.v1",
+    "environment.v1",
+    "alert.v1",
+    "verification.v1",
+];
+
+#[derive(Deserialize)]
+struct Case {
+    contract: String,
+    name: String,
+    expect: String,
+    ops: Vec<Operation>,
+}
+
+#[derive(Deserialize)]
+struct Operation {
+    op: String,
+    path: String,
+    #[serde(default)]
+    value: Value,
+}
+
+fn base_document(contract: &str) -> &'static str {
+    match contract {
+        "site.v1" => include_str!("../../../tests/synthetic/base/site.v1.json"),
+        "sensor.v1" => include_str!("../../../tests/synthetic/base/sensor.v1.json"),
+        "audio-frame.v1" => include_str!("../../../tests/synthetic/base/audio-frame.v1.json"),
+        "clock-state.v1" => include_str!("../../../tests/synthetic/base/clock-state.v1.json"),
+        "calibration.v1" => include_str!("../../../tests/synthetic/base/calibration.v1.json"),
+        "observation.v1" => include_str!("../../../tests/synthetic/base/observation.v1.json"),
+        "classification.v1" => include_str!("../../../tests/synthetic/base/classification.v1.json"),
+        "localization.v1" => include_str!("../../../tests/synthetic/base/localization.v1.json"),
+        "acoustic-event.v1" => include_str!("../../../tests/synthetic/base/acoustic-event.v1.json"),
+        "environment.v1" => include_str!("../../../tests/synthetic/base/environment.v1.json"),
+        "alert.v1" => include_str!("../../../tests/synthetic/base/alert.v1.json"),
+        "verification.v1" => include_str!("../../../tests/synthetic/base/verification.v1.json"),
+        other => panic!("unknown contract '{other}'"),
+    }
+}
+
+fn normalize<T>(document: &str) -> Result<String, ContractError>
+where
+    T: DeserializeOwned + Serialize + Validate,
+{
+    let value: T = parse_validated(document)?;
+    serde_json::to_string(&value).map_err(|error| ContractError::Malformed(error.to_string()))
+}
+
+fn normalize_for(contract: &str, document: &str) -> Result<String, ContractError> {
+    match contract {
+        "site.v1" => normalize::<SiteDefinition>(document),
+        "sensor.v1" => normalize::<SensorDefinition>(document),
+        "audio-frame.v1" => normalize::<AudioFrame>(document),
+        "clock-state.v1" => normalize::<ClockState>(document),
+        "calibration.v1" => normalize::<CalibrationRecord>(document),
+        "observation.v1" => normalize::<SensorObservation>(document),
+        "classification.v1" => normalize::<ClassificationResult>(document),
+        "localization.v1" => normalize::<LocalizationResult>(document),
+        "acoustic-event.v1" => normalize::<AcousticEvent>(document),
+        "environment.v1" => normalize::<EnvironmentalMeasurement>(document),
+        "alert.v1" => normalize::<AlertRecord>(document),
+        "verification.v1" => normalize::<VerificationRecord>(document),
+        other => panic!("unknown contract '{other}'"),
+    }
+}
+
+fn apply(document: &mut Value, operation: &Operation) {
+    let (parent_path, key) = operation
+        .path
+        .rsplit_once('/')
+        .expect("operation path must contain a key");
+    let parent = document
+        .pointer_mut(parent_path)
+        .and_then(Value::as_object_mut)
+        .expect("operation parent must be a JSON object");
+    match operation.op.as_str() {
+        "set" => {
+            parent.insert(key.to_string(), operation.value.clone());
+        }
+        "remove" => {
+            parent.remove(key);
+        }
+        other => panic!("unknown operation '{other}'"),
+    }
+}
+
+#[test]
+fn every_contract_has_a_base_document_that_validates() {
+    for contract in CONTRACTS {
+        assert!(!base_document(contract).is_empty());
+        assert!(
+            normalize_for(contract, base_document(contract)).is_ok(),
+            "{contract} base document is rejected"
+        );
+    }
+}
+
+#[test]
+fn every_case_matches_its_declared_expectation() {
+    let cases: Vec<Case> = serde_json::from_str(CASE_MATRIX).unwrap();
+    assert!(!cases.is_empty());
+    for case in &cases {
+        let mut document: Value = serde_json::from_str(base_document(&case.contract)).unwrap();
+        for operation in &case.ops {
+            apply(&mut document, operation);
+        }
+        let outcome = normalize_for(&case.contract, &document.to_string());
+        match case.expect.as_str() {
+            "valid" => {
+                let normalized = outcome.unwrap_or_else(|error| {
+                    panic!(
+                        "{} / {} should be valid: {}",
+                        case.contract, case.name, error
+                    )
+                });
+                let again = normalize_for(&case.contract, &normalized).unwrap();
+                assert_eq!(
+                    normalized, again,
+                    "{} / {} is not stable",
+                    case.contract, case.name
+                );
+            }
+            "schema" | "semantic" => assert!(
+                outcome.is_err(),
+                "{} / {} should be rejected",
+                case.contract,
+                case.name
+            ),
+            other => panic!("unknown expectation '{other}'"),
+        }
+    }
+}
+
+#[test]
+fn every_contract_has_valid_and_rejected_coverage() {
+    let cases: Vec<Case> = serde_json::from_str(CASE_MATRIX).unwrap();
+    for contract in CONTRACTS {
+        assert!(
+            cases
+                .iter()
+                .any(|case| case.contract == contract && case.expect == "valid"),
+            "{contract} has no valid case"
+        );
+        assert!(
+            cases
+                .iter()
+                .any(|case| case.contract == contract && case.expect == "schema"),
+            "{contract} has no schema rejection case"
+        );
+    }
+}
+
+===== FILE: source/crates/sensor_registry/Cargo.toml =====
+[package]
+name = "sensor_registry"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+core_contracts = { path = "../core_contracts" }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+===== FILE: source/crates/sensor_registry/src/lib.rs =====
+#![forbid(unsafe_code)]
+
+use std::collections::BTreeMap;
+
+use core_contracts::{ContractError, SensorDefinition, SiteDefinition, Validate};
+use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Error)]
+pub enum RegistryError {
+    #[error("contract validation failed: {0}")]
+    Contract(#[from] ContractError),
+    #[error("sensor '{sensor_id}' is already registered")]
+    DuplicateSensor { sensor_id: String },
+    #[error("sensor '{sensor_id}' is not registered")]
+    UnknownSensor { sensor_id: String },
+    #[error("sensor site '{found}' does not match registry site '{expected}'")]
+    SiteMismatch { expected: String, found: String },
+}
+
+#[derive(Debug)]
+pub struct SensorRegistry {
+    site: SiteDefinition,
+    sensors: BTreeMap<String, SensorDefinition>,
+}
+
+impl SensorRegistry {
+    pub fn new(site: SiteDefinition) -> Result<Self, RegistryError> {
+        site.validate()?;
+        Ok(Self {
+            site,
+            sensors: BTreeMap::new(),
+        })
+    }
+
+    pub fn site(&self) -> &SiteDefinition {
+        &self.site
+    }
+
+    pub fn register(&mut self, sensor: SensorDefinition) -> Result<(), RegistryError> {
+        sensor.validate()?;
+        if sensor.site_id != self.site.site_id {
+            return Err(RegistryError::SiteMismatch {
+                expected: self.site.site_id.clone(),
+                found: sensor.site_id,
+            });
+        }
+        if self.sensors.contains_key(&sensor.sensor_id) {
+            return Err(RegistryError::DuplicateSensor {
+                sensor_id: sensor.sensor_id,
+            });
+        }
+        self.sensors.insert(sensor.sensor_id.clone(), sensor);
+        Ok(())
+    }
+
+    pub fn get(&self, sensor_id: &str) -> Result<&SensorDefinition, RegistryError> {
+        self.sensors
+            .get(sensor_id)
+            .ok_or_else(|| RegistryError::UnknownSensor {
+                sensor_id: sensor_id.to_string(),
+            })
+    }
+
+    pub fn sensors(&self) -> impl Iterator<Item = &SensorDefinition> {
+        self.sensors.values()
+    }
+
+    pub fn len(&self) -> usize {
+        self.sensors.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.sensors.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SITE_DOCUMENT: &str = include_str!("../../../tests/synthetic/base/site.v1.json");
+    const SENSOR_DOCUMENT: &str = include_str!("../../../tests/synthetic/base/sensor.v1.json");
+
+    fn site() -> SiteDefinition {
+        serde_json::from_str(SITE_DOCUMENT).unwrap()
+    }
+
+    fn sensor(sensor_id: &str) -> SensorDefinition {
+        let mut definition: SensorDefinition = serde_json::from_str(SENSOR_DOCUMENT).unwrap();
+        definition.sensor_id = sensor_id.to_string();
+        definition
+    }
+
+    fn empty_registry() -> SensorRegistry {
+        SensorRegistry::new(site()).unwrap()
+    }
+
+    #[test]
+    fn enumerates_sensors_in_identifier_order() {
+        let mut registry = empty_registry();
+        registry.register(sensor("MIC-003")).unwrap();
+        registry.register(sensor("MIC-001")).unwrap();
+        registry.register(sensor("MIC-002")).unwrap();
+        let identifiers: Vec<&str> = registry
+            .sensors()
+            .map(|item| item.sensor_id.as_str())
+            .collect();
+        assert_eq!(identifiers, ["MIC-001", "MIC-002", "MIC-003"]);
+    }
+
+    #[test]
+    fn rejects_duplicate_sensor_identifiers() {
+        let mut registry = empty_registry();
+        registry.register(sensor("MIC-001")).unwrap();
+        assert_eq!(
+            registry.register(sensor("MIC-001")),
+            Err(RegistryError::DuplicateSensor {
+                sensor_id: "MIC-001".to_string()
+            })
+        );
+        assert_eq!(registry.len(), 1);
+    }
+
+    #[test]
+    fn rejects_sensor_from_another_site() {
+        let mut registry = empty_registry();
+        let mut foreign = sensor("MIC-009");
+        foreign.site_id = "SITE-999".to_string();
+        assert_eq!(
+            registry.register(foreign),
+            Err(RegistryError::SiteMismatch {
+                expected: "SITE-001".to_string(),
+                found: "SITE-999".to_string(),
+            })
+        );
+        assert!(registry.is_empty());
+    }
+
+    #[test]
+    fn rejects_raw_stream_references() {
+        let mut registry = empty_registry();
+        let mut exposed = sensor("MIC-010");
+        exposed.stream_reference = "rtsp://192.0.2.10/stream".to_string();
+        assert!(matches!(
+            registry.register(exposed),
+            Err(RegistryError::Contract(ContractError::InvalidValue { .. }))
+        ));
+        assert!(registry.is_empty());
+    }
+
+    #[test]
+    fn unknown_lookup_is_reported() {
+        let registry = empty_registry();
+        assert_eq!(
+            registry.get("MIC-404").map(|_| ()),
+            Err(RegistryError::UnknownSensor {
+                sensor_id: "MIC-404".to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn invalid_site_is_refused_at_construction() {
+        let mut invalid = site();
+        invalid.origin_lat_deg = 90.5;
+        assert!(SensorRegistry::new(invalid).is_err());
+    }
+}
+
+===== FILE: source/verification/evidence/gate_summary.txt =====
+10_contract_checker exit=0
+21_fmt exit=0
+22_check exit=0
+23_clippy exit=0
+24_test exit=0
+25_release_build exit=0
+failed=0 blocked=0
+
+===== FILE: source/verification/evidence/10_contract_checker.log =====
+SELFTEST PASS integer accepts whole numbers
+SELFTEST PASS integer rejects booleans
+SELFTEST PASS integer rejects fractions
+SELFTEST PASS maximum is enforced
+SELFTEST PASS pattern is enforced
+SELFTEST PASS nullable union skips numeric bounds
+SELFTEST PASS uniqueItems is enforced
+SELFTEST PASS additionalProperties false is enforced
+SELFTEST PASS oneOf accepts exactly one match
+SELFTEST PASS oneOf rejects two matches
+SELFTEST PASS unsupported keywords are refused
+SUBSET PASS schemas=12 keywords=within-supported-subset
+BASE PASS site.v1
+BASE PASS sensor.v1
+BASE PASS audio-frame.v1
+BASE PASS clock-state.v1
+BASE PASS calibration.v1
+BASE PASS observation.v1
+BASE PASS classification.v1
+BASE PASS localization.v1
+BASE PASS acoustic-event.v1
+BASE PASS environment.v1
+BASE PASS alert.v1
+BASE PASS verification.v1
+FIXTURE PASS verification digest equals sha256 of empty artifact
+CASE PASS site.v1 baseline expect=valid accepted by schema
+CASE PASS site.v1 latitude_upper_bound expect=valid accepted by schema
+CASE PASS site.v1 plan_reference_absent expect=valid accepted by schema
+CASE PASS site.v1 latitude_above_range expect=schema rejected by schema
+CASE PASS site.v1 identifier_with_space expect=schema rejected by schema
+CASE PASS site.v1 unknown_field expect=schema rejected by schema
+CASE PASS site.v1 missing_name expect=schema rejected by schema
+CASE PASS site.v1 unsupported_schema_version expect=schema rejected by schema
+CASE PASS sensor.v1 baseline expect=valid accepted by schema
+CASE PASS sensor.v1 position_unknown expect=valid accepted by schema
+CASE PASS sensor.v1 calibrated_timing_quantified expect=valid accepted by schema
+CASE PASS sensor.v1 calibrated_timing_unquantified expect=semantic accepted by schema
+CASE PASS sensor.v1 raw_rtsp_reference expect=schema rejected by schema
+CASE PASS sensor.v1 reference_with_space expect=schema rejected by schema
+CASE PASS sensor.v1 sample_rate_below_range expect=schema rejected by schema
+CASE PASS sensor.v1 position_beyond_site_limit expect=schema rejected by schema
+CASE PASS sensor.v1 unknown_status expect=schema rejected by schema
+CASE PASS sensor.v1 unknown_timing_reference expect=schema rejected by schema
+CASE PASS audio-frame.v1 baseline expect=valid accepted by schema
+CASE PASS audio-frame.v1 one_second_frame expect=valid accepted by schema
+CASE PASS audio-frame.v1 zero_samples expect=schema rejected by schema
+CASE PASS audio-frame.v1 frame_longer_than_one_second expect=semantic accepted by schema
+CASE PASS audio-frame.v1 file_payload_reference expect=schema rejected by schema
+CASE PASS audio-frame.v1 unsupported_encoding expect=schema rejected by schema
+CASE PASS audio-frame.v1 naive_timestamp expect=schema rejected by schema
+CASE PASS clock-state.v1 baseline expect=valid accepted by schema
+CASE PASS clock-state.v1 free_running_unlocked expect=valid accepted by schema
+CASE PASS clock-state.v1 offset_timestamp_accepted expect=valid accepted by schema
+CASE PASS clock-state.v1 zero_uncertainty expect=schema rejected by schema
+CASE PASS clock-state.v1 drift_beyond_1000_ppm expect=schema rejected by schema
+CASE PASS clock-state.v1 unknown_source expect=schema rejected by schema
+CASE PASS clock-state.v1 naive_timestamp expect=schema rejected by schema
+CASE PASS calibration.v1 baseline expect=valid accepted by schema
+CASE PASS calibration.v1 negative_timing_residual expect=valid accepted by schema
+CASE PASS calibration.v1 negative_position_residual expect=schema rejected by schema
+CASE PASS calibration.v1 method_with_space expect=schema rejected by schema
+CASE PASS calibration.v1 missing_verified_flag expect=schema rejected by schema
+CASE PASS observation.v1 baseline expect=valid accepted by schema
+CASE PASS observation.v1 silent_floor expect=valid accepted by schema
+CASE PASS observation.v1 zero_duration expect=schema rejected by schema
+CASE PASS observation.v1 positive_peak_dbfs expect=schema rejected by schema
+CASE PASS observation.v1 duration_over_limit expect=schema rejected by schema
+CASE PASS classification.v1 baseline expect=valid accepted by schema
+CASE PASS classification.v1 confidence_absent expect=valid accepted by schema
+CASE PASS classification.v1 confidence_above_one expect=schema rejected by schema
+CASE PASS classification.v1 label_with_space expect=schema rejected by schema
+CASE PASS classification.v1 speech_label_prohibited expect=semantic accepted by schema
+CASE PASS localization.v1 baseline expect=valid accepted by schema
+CASE PASS localization.v1 unresolved_geometry expect=valid accepted by schema
+CASE PASS localization.v1 estimated_without_covariance expect=schema rejected by schema
+CASE PASS localization.v1 unresolved_carrying_position expect=schema rejected by schema
+CASE PASS localization.v1 covariance_wrong_length expect=schema rejected by schema
+CASE PASS localization.v1 residual_beyond_limit expect=schema rejected by schema
+CASE PASS localization.v1 indefinite_covariance expect=semantic accepted by schema
+CASE PASS localization.v1 zero_variance_axis expect=semantic accepted by schema
+CASE PASS acoustic-event.v1 baseline expect=valid accepted by schema
+CASE PASS acoustic-event.v1 timestamp_unknown expect=valid accepted by schema
+CASE PASS acoustic-event.v1 classification_unknown expect=valid accepted by schema
+CASE PASS acoustic-event.v1 unresolved_single_sensor expect=valid accepted by schema
+CASE PASS acoustic-event.v1 sensor_identifier_with_space expect=schema rejected by schema
+CASE PASS acoustic-event.v1 duplicate_sensor_identifiers expect=schema rejected by schema
+CASE PASS acoustic-event.v1 no_sensors expect=schema rejected by schema
+CASE PASS acoustic-event.v1 estimated_with_three_sensors expect=semantic accepted by schema
+CASE PASS acoustic-event.v1 unapproved_verification_status expect=schema rejected by schema
+CASE PASS acoustic-event.v1 unknown_classification_field expect=schema rejected by schema
+CASE PASS environment.v1 baseline expect=valid accepted by schema
+CASE PASS environment.v1 optional_measurements_absent expect=valid accepted by schema
+CASE PASS environment.v1 temperature_above_range expect=schema rejected by schema
+CASE PASS environment.v1 humidity_above_100 expect=schema rejected by schema
+CASE PASS environment.v1 pressure_out_of_range expect=schema rejected by schema
+CASE PASS alert.v1 baseline expect=valid accepted by schema
+CASE PASS alert.v1 acknowledged_critical expect=valid accepted by schema
+CASE PASS alert.v1 unknown_severity expect=schema rejected by schema
+CASE PASS alert.v1 blank_summary expect=schema rejected by schema
+CASE PASS verification.v1 baseline expect=valid accepted by schema
+CASE PASS verification.v1 notes_empty expect=valid accepted by schema
+CASE PASS verification.v1 short_digest expect=schema rejected by schema
+CASE PASS verification.v1 uppercase_digest expect=schema rejected by schema
+CASE PASS verification.v1 missing_notes expect=schema rejected by schema
+COVERAGE PASS site.v1 valid=3 schema=5 semantic=0
+COVERAGE PASS sensor.v1 valid=3 schema=6 semantic=1
+COVERAGE PASS audio-frame.v1 valid=2 schema=4 semantic=1
+COVERAGE PASS clock-state.v1 valid=3 schema=4 semantic=0
+COVERAGE PASS calibration.v1 valid=2 schema=3 semantic=0
+COVERAGE PASS observation.v1 valid=2 schema=3 semantic=0
+COVERAGE PASS classification.v1 valid=2 schema=2 semantic=1
+COVERAGE PASS localization.v1 valid=2 schema=4 semantic=2
+COVERAGE PASS acoustic-event.v1 valid=4 schema=5 semantic=1
+COVERAGE PASS environment.v1 valid=2 schema=3 semantic=0
+COVERAGE PASS alert.v1 valid=2 schema=2 semantic=0
+COVERAGE PASS verification.v1 valid=2 schema=3 semantic=0
+SUMMARY contracts=12 cases=79 failures=0
+

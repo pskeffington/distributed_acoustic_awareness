@@ -1,0 +1,14 @@
+/Users/null/GitHub/distributed_acoustic_awareness/source/target/debug/build/thiserror/71808cb2d8f98828/out/thiserror-71808cb2d8f98828.d: /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/lib.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/aserror.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/display.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/var.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/private.rs /Users/null/GitHub/distributed_acoustic_awareness/source/target/debug/build/thiserror/eb27529fbe38ed12/out/private.rs
+
+/Users/null/GitHub/distributed_acoustic_awareness/source/target/debug/build/thiserror/71808cb2d8f98828/out/libthiserror-71808cb2d8f98828.rlib: /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/lib.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/aserror.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/display.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/var.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/private.rs /Users/null/GitHub/distributed_acoustic_awareness/source/target/debug/build/thiserror/eb27529fbe38ed12/out/private.rs
+
+/Users/null/GitHub/distributed_acoustic_awareness/source/target/debug/build/thiserror/71808cb2d8f98828/out/libthiserror-71808cb2d8f98828.rmeta: /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/lib.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/aserror.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/display.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/var.rs /Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/private.rs /Users/null/GitHub/distributed_acoustic_awareness/source/target/debug/build/thiserror/eb27529fbe38ed12/out/private.rs
+
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/lib.rs:
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/aserror.rs:
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/display.rs:
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/var.rs:
+/Users/null/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/private.rs:
+/Users/null/GitHub/distributed_acoustic_awareness/source/target/debug/build/thiserror/eb27529fbe38ed12/out/private.rs:
+
+# env-dep:OUT_DIR=/Users/null/GitHub/distributed_acoustic_awareness/source/target/debug/build/thiserror/eb27529fbe38ed12/out
