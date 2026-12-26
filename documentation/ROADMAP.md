@@ -102,5 +102,13 @@ M02-P01 acceptance: synthetic frame assembly, partial reads, EOF, nonfinite samp
 
 - 907414bb2855d4f4a4da4c5bb349b18f410374da: covariance validation uses pairwise standard-deviation normalization and bounded correlations; compound prohibited labels rejected; extreme-scale regression cases added. This modifies the submitted global normalization to avoid reciprocal overflow and masking small variances.
 - 8bb80ce04fad8b1eadf54edc35b1b5cbc20deff8: GNSS-absent unsurveyed sensor registration regression.
-- State: IMPLEMENTED, native verification pending. Prior G0–G5 evidence predates these changes. No dependency or schema changes. Run all locked gates on the new revision before acceptance.
+- State: IMPLEMENTED, native gates passed in an unbound run; see latest verification update. Prior G0–G5 evidence predates these changes. No dependency or schema changes. Run all locked gates on the new revision before acceptance.
 - M02-P01 must coordinate Float32 PCM representation with audio-frame schema/version compatibility and distinguish host receipt time from capture time. M02-P02 remains queued; require atomic reservations, explicit unknown capability states, checked arithmetic, measured CPU costs and bounded volatile memory.
+
+## Native verification update — 2026-12-25
+
+Evidence archive commit: 3a057c6613728d71b367908b60e40e1c0e462821. Reported execution revision: 618b88a8e489238b7516c1c01a412ab5731fe2fe. Git comparison confirms only evidence files changed between these commits.
+
+Darwin arm64, Rust/Cargo 1.100.1: G0–G5 all exit zero, 17 Rust tests passed (7 core, 3 matrix, 7 registry), 79 contract cases across 12 contracts passed. Cargo.lock present. See source/verification/evidence/.
+
+Acceptance: REVIEW — provenance explicitly reports source_state=unbound. The cause of the dirty source state is not established. Do not promote to revision-bound PASS. Run the gates in a fresh detached worktree and archive the resulting evidence. M02 implementation remains gated; design may proceed. Historical checkpoint findings remain preserved.
