@@ -97,3 +97,10 @@ M02-P01 acceptance: synthetic frame assembly, partial reads, EOF, nonfinite samp
 | M13 | Laboratory and field validation | HELD | M12 accepted |
 | M14 | Reproducible reference release | HELD | M13 accepted |
 
+
+## M01-P01 hardening update
+
+- 907414bb2855d4f4a4da4c5bb349b18f410374da: covariance validation uses pairwise standard-deviation normalization and bounded correlations; compound prohibited labels rejected; extreme-scale regression cases added. This modifies the submitted global normalization to avoid reciprocal overflow and masking small variances.
+- 8bb80ce04fad8b1eadf54edc35b1b5cbc20deff8: GNSS-absent unsurveyed sensor registration regression.
+- State: IMPLEMENTED, native verification pending. Prior G0–G5 evidence predates these changes. No dependency or schema changes. Run all locked gates on the new revision before acceptance.
+- M02-P01 must coordinate Float32 PCM representation with audio-frame schema/version compatibility and distinguish host receipt time from capture time. M02-P02 remains queued; require atomic reservations, explicit unknown capability states, checked arithmetic, measured CPU costs and bounded volatile memory.
