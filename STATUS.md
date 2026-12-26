@@ -19,7 +19,7 @@ M02-P01 corrected candidate remains under review. M02-P02 remains held.
 
 The original rejection below applies to the submitted draft. The corrected adapter is under review. M02-P02 remains held.
 
-- Linux x86_64, Rust 1.90.0, source archive with local corrections. All six checkpoint gates passed, including 79 contract cases and 34 Rust tests. The optional FFmpeg lavfi test passed separately. No live RTSP or Darwin run was performed.
+- Linux x86_64, Rust 1.90.0, source archive with local corrections. All six checkpoint gates passed, including 79 contract cases and 34 Rust tests. The optional FFmpeg lavfi test passed separately. At the time of that verification, no live RTSP or Darwin run had been performed; the later live run is recorded above.
 - The session creates its own queue. PCM storage is limited to the configured byte budget and at most 64 MiB per session. The calculation includes four frame equivalents outside the queue. Each independent ring has a separate 64 MiB cap. These limits exclude process overhead, FFmpeg and frames retained by consumers.
 - Unix socket read deadlines and a 250 ms foreground cleanup budget cover FFmpeg stdout stalls. Process creation and reconnect backoff are separate. Use credential-free relay aliases. Only finite complete frames reset retry accounting.
 - Float32 samples remain volatile. Host receipt never supplies capture time. The v1 wire contract remains unchanged. GNSS is optional.
@@ -47,7 +47,7 @@ Acceptance: REVIEW — provenance explicitly reports source_state=unbound. The c
 
 ## Historical checkpoint record
 
-Overall: M00 documents drafted; dependency lock pending. M01 PENDING_LOCAL_VERIFICATION (not passed). M02 to M14 HELD.
+Historical state at this checkpoint: M00 documents drafted; dependency lock pending. M01 PENDING_LOCAL_VERIFICATION (not passed). M02 to M14 HELD.
 
 ## Acceptance evidence obtained in this environment
 
@@ -64,7 +64,9 @@ Overall: M00 documents drafted; dependency lock pending. M01 PENDING_LOCAL_VERIF
 
 Environment: Linux with Python 3.12.3, zip, unzip and sha256sum. No Rust toolchain. No DNS resolution for the crates index.
 
-## Defect and risk register
+## Historical defect and risk register
+
+The statuses below are preserved from the earlier checkpoint and are not a current summary of the later M02-P01 verification above.
 
 | ID | Severity | Item | Status |
 |---|---|---|---|
@@ -88,4 +90,4 @@ Environment: Linux with Python 3.12.3, zip, unzip and sha256sum. No Rust toolcha
 
 Included: contracts (12), registry (deterministic, site-bound), schemas (12), synthetic fixtures, checker, gate runner, documentation.
 
-Excluded by design: hardware adapters, DSP, classifier, localization solver, persistence, API, dashboard, live camera integration.
+Excluded from that checkpoint: integrated hardware adapters, DSP, classifier, localization solver, persistence, API, dashboard, and production live camera integration. The later four-stream acquisition run is a separate harness result, not an accepted integrated feature.
