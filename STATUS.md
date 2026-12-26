@@ -1,5 +1,20 @@
 # DASAS v0.1.0 checkpoint status
 
+## Latest live acquisition run — 2026-12-25
+
+A concurrent live acquisition harness ran against all four configured RTSP streams and exited 0. All four streams decoded valid mono 48 kHz PCM. First frames arrived in approximately 1.25 seconds. The run reported no timeouts, invalid frames, drops, or reconnects.
+
+**Scope:** this demonstrates concurrent acquisition and valid PCM output for this run. No reconnect occurred naturally, so reconnect recovery remains untested. The reported `live.log` was not found in the repository branch when this status was updated; archive it with revision and environment metadata before treating this run as revision-bound evidence.
+
+## Current gate and next actions
+
+M02-P01 corrected candidate remains under review. M02-P02 remains held.
+
+1. Add the live run log to `source/verification/evidence/live.log` (or the established evidence path) and record the tested commit, working-tree state, host/OS/toolchain, exact command, and exit status.
+2. Run a controlled RTSP interruption/recovery test. Verify that the process resumes valid frame progress, respects retry/backoff limits, and does not leak child processes or accumulate stale frames. Record this separately; the no-reconnect run above is not evidence for recovery.
+3. Re-run the locked M02-P01 gates on the exact revision being accepted and archive the results.
+4. Accept M02-P01 only after evidence and review agree; then release the M02-P02 hold.
+
 ## M02-P01 corrected candidate
 
 The original rejection below applies to the submitted draft. The corrected adapter is under review. M02-P02 remains held.
