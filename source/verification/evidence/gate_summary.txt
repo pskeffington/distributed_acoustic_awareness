@@ -1,7 +1,7 @@
 10_contract_checker exit=0
 21_fmt exit=0
 22_check exit=0
-23_clippy exit=0
+23_clippy exit=101
 24_test exit=0
 25_release_build exit=0
-failed=0 blocked=0
+failed=1 blocked=0

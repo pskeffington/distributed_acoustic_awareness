@@ -1,27 +1,39 @@
-   Compiling core-foundation-sys v0.8.7
-   Compiling serde_core v1.0.230
-   Compiling zmij v1.0.23
-   Compiling itoa v1.0.19
-   Compiling num-traits v0.2.19
-   Compiling memchr v2.8.4
-   Compiling thiserror v2.0.24
-   Compiling iana-time-zone v0.1.65
-   Compiling serde v1.0.230
-   Compiling serde_json v1.0.157
-   Compiling chrono v0.4.46
-   Compiling core_contracts v0.1.0 (/Users/null/GitHub/dasas-m01-clean/source/crates/core_contracts)
-   Compiling sensor_registry v0.1.0 (/Users/null/GitHub/dasas-m01-clean/source/crates/sensor_registry)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.63s
+   Compiling audio_ingest v0.1.0 (/Users/null/GitHub/distributed_acoustic_awareness/source/crates/audio_ingest)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
+     Running unittests src/lib.rs (target/debug/build/audio_ingest/0df9afd82c85093f/out/audio_ingest-0df9afd82c85093f)
+
+running 18 tests
+test process::tests::real_ffmpeg_decodes_synthetic_silence ... ignored, requires FFmpeg with lavfi
+test tests::config_calculates_48khz_mono_20ms_frame_boundaries ... ok
+test process::tests::rejects_inline_credentials_before_spawn ... ok
+test tests::frame_assembler_handles_partial_reads_and_exact_boundaries ... ok
+test tests::ffmpeg_config_redacts_credentials_in_debug_output ... ok
+test tests::bounded_queue_drops_frames_without_blocking ... ok
+test tests::immediate_eof_exhausts_even_when_spawn_succeeds ... ok
+test tests::handles_eof_and_reconnects_within_budget ... ok
+test tests::handles_timeout_and_exhausts_reconnects ... ok
+test tests::malformed_count_is_rejected_before_slicing ... ok
+test tests::oversized_input_cannot_grow_or_modify_pending ... ok
+test tests::rejects_nonfinite_samples_and_records_discontinuity ... ok
+test tests::partial_and_invalid_data_do_not_restore_retries ... ok
+test tests::volatile_ring_buffer_bounds_memory_and_tracks_evictions ... ok
+test tests::valid_progress_restores_budget_without_inventing_capture_time ... ok
+test tests::allocation_limits_precede_channel_and_buffer_creation ... ok
+test process::tests::process_eof_closes_socket_and_reaps ... ok
+test process::tests::stalled_subprocess_times_out_and_is_reaped ... ok
+
+test result: ok. 17 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
      Running unittests src/lib.rs (target/debug/build/core_contracts/084697419320b0b7/out/core_contracts-084697419320b0b7)
 
 running 7 tests
-test acoustic::tests::covariance_accepts_positive_semidefinite_matrices ... ok
+test acoustic::tests::covariance_rejects_indefinite_degenerate_and_nonfinite_matrices ... ok
+test validation::tests::non_finite_values_are_reported_before_range_violations ... ok
 test acoustic::tests::covariance_handles_extreme_scales ... ok
+test validation::tests::schema_version_must_match_exactly ... ok
+test acoustic::tests::covariance_accepts_positive_semidefinite_matrices ... ok
 test validation::tests::identifier_rule_matches_schema_pattern ... ok
 test acoustic::tests::prohibited_labels_are_rejected_case_insensitively ... ok
-test validation::tests::non_finite_values_are_reported_before_range_violations ... ok
-test validation::tests::schema_version_must_match_exactly ... ok
-test acoustic::tests::covariance_rejects_indefinite_degenerate_and_nonfinite_matrices ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -32,20 +44,26 @@ test every_contract_has_valid_and_rejected_coverage ... ok
 test every_contract_has_a_base_document_that_validates ... ok
 test every_case_matches_its_declared_expectation ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
      Running unittests src/lib.rs (target/debug/build/sensor_registry/ad7d65be6e01a833/out/sensor_registry-ad7d65be6e01a833)
 
 running 7 tests
 test tests::invalid_site_is_refused_at_construction ... ok
 test tests::unknown_lookup_is_reported ... ok
-test tests::rejects_sensor_from_another_site ... ok
-test tests::accepts_gnss_absent_unsurveyed_sensor ... ok
 test tests::rejects_raw_stream_references ... ok
+test tests::rejects_sensor_from_another_site ... ok
 test tests::rejects_duplicate_sensor_identifiers ... ok
+test tests::accepts_gnss_absent_unsurveyed_sensor ... ok
 test tests::enumerates_sensors_in_identifier_order ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests audio_ingest
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
    Doc-tests core_contracts
 
