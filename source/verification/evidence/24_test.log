@@ -1,28 +1,18 @@
-   Compiling core-foundation-sys v0.8.7
-   Compiling serde_core v1.0.230
-   Compiling zmij v1.0.23
-   Compiling memchr v2.8.4
-   Compiling num-traits v0.2.19
-   Compiling itoa v1.0.19
-   Compiling thiserror v2.0.24
-   Compiling iana-time-zone v0.1.65
-   Compiling serde v1.0.230
-   Compiling serde_json v1.0.157
-   Compiling chrono v0.4.46
    Compiling core_contracts v0.1.0 (/Users/null/GitHub/distributed_acoustic_awareness/source/crates/core_contracts)
    Compiling sensor_registry v0.1.0 (/Users/null/GitHub/distributed_acoustic_awareness/source/crates/sensor_registry)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.29s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.17s
      Running unittests src/lib.rs (target/debug/build/core_contracts/084697419320b0b7/out/core_contracts-084697419320b0b7)
 
-running 6 tests
+running 7 tests
 test acoustic::tests::covariance_accepts_positive_semidefinite_matrices ... ok
-test acoustic::tests::covariance_rejects_indefinite_degenerate_and_nonfinite_matrices ... ok
-test acoustic::tests::prohibited_labels_are_rejected_case_insensitively ... ok
 test validation::tests::non_finite_values_are_reported_before_range_violations ... ok
-test validation::tests::schema_version_must_match_exactly ... ok
 test validation::tests::identifier_rule_matches_schema_pattern ... ok
+test acoustic::tests::prohibited_labels_are_rejected_case_insensitively ... ok
+test acoustic::tests::covariance_rejects_indefinite_degenerate_and_nonfinite_matrices ... ok
+test validation::tests::schema_version_must_match_exactly ... ok
+test acoustic::tests::covariance_handles_extreme_scales ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
      Running tests/case_matrix.rs (target/debug/build/core_contracts/ec7ae48c108daf9f/out/case_matrix-ec7ae48c108daf9f)
 
@@ -35,15 +25,16 @@ test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
      Running unittests src/lib.rs (target/debug/build/sensor_registry/ad7d65be6e01a833/out/sensor_registry-ad7d65be6e01a833)
 
-running 6 tests
-test tests::unknown_lookup_is_reported ... ok
+running 7 tests
 test tests::rejects_sensor_from_another_site ... ok
-test tests::rejects_duplicate_sensor_identifiers ... ok
-test tests::invalid_site_is_refused_at_construction ... ok
-test tests::enumerates_sensors_in_identifier_order ... ok
 test tests::rejects_raw_stream_references ... ok
+test tests::invalid_site_is_refused_at_construction ... ok
+test tests::rejects_duplicate_sensor_identifiers ... ok
+test tests::accepts_gnss_absent_unsurveyed_sensor ... ok
+test tests::unknown_lookup_is_reported ... ok
+test tests::enumerates_sensors_in_identifier_order ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
    Doc-tests core_contracts
 
