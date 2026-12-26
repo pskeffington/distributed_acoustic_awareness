@@ -1,5 +1,15 @@
 # Checkpoint report: dasas-v0.1.0-m01-development
 
+## Native verification update — 2026-12-25
+
+Evidence archive commit: 3a057c6613728d71b367908b60e40e1c0e462821. Reported execution revision: 618b88a8e489238b7516c1c01a412ab5731fe2fe. Git comparison confirms only evidence files changed between these commits.
+
+Darwin arm64, Rust/Cargo 1.100.1: G0–G5 all exit zero, 17 Rust tests passed (7 core, 3 matrix, 7 registry), 79 contract cases across 12 contracts passed. Cargo.lock present. See source/verification/evidence/.
+
+Acceptance: REVIEW — provenance explicitly reports source_state=unbound. The cause of the dirty source state is not established. Do not promote to revision-bound PASS. Run the gates in a fresh detached worktree and archive the resulting evidence. M02 implementation remains gated; design may proceed. Historical checkpoint findings remain preserved.
+
+## Historical checkpoint record
+
 ## Result
 
 M01 is PENDING_LOCAL_VERIFICATION. The Rust gates G1 to G5 were not executed because no Rust toolchain exists in this environment and the crates index is unreachable. No gate is reported as passed. The Python contract checker and the lexical checks did execute; their results are in `test-results/`.
