@@ -17,7 +17,7 @@ Deliver a portable, hardware-adaptive Rust environmental acoustic processing run
 |---|---|---|---|
 | M00 | Architecture and dependency reconciliation | REVIEW | Lockfile present; reconcile documentation and dependencies |
 | M01 | Workspace and canonical contracts | PASS | Clean revision-bound native gates archived |
-| M02 | Portable live acquisition and resource control | P01 candidate rejected; correction required | Synthetic and live adapters, bounded queues, hardware profiling, four-stream runtime test |
+| M02 | Portable live acquisition and resource control | P01 corrected candidate under review | Synthetic and live adapters, bounded queues, hardware profiling, four-stream runtime test |
 | M03 | Clock abstraction and optional GNSS | READY for design | Host monotonic clock and uncertainty first; GNSS qualification separately deferred until hardware available |
 | M04 | Geospatial transforms | NOT STARTED | M01; surveyed geometry required for field spatial claims |
 | M05 | DSP engine | NOT STARTED | M02 frames; STFT/features and GCC-PHAT sign regression; cross-sensor timing claims gated by M03 |
@@ -113,7 +113,16 @@ Darwin arm64, Rust/Cargo 1.100.1: G0–G5 all exit zero, 17 Rust tests passed (7
 
 Acceptance: REVIEW — provenance explicitly reports source_state=unbound. The cause of the dirty source state is not established. Do not promote to revision-bound PASS. Run the gates in a fresh detached worktree and archive the resulting evidence. M02 implementation remains gated; design may proceed. Historical checkpoint findings remain preserved.
 
-## M01 acceptance and M02-P01 review
+## M02-P01 corrected candidate
+
+The original rejection below applies to the submitted draft. The corrected adapter is under review. M02-P02 remains held.
+
+- Linux x86_64, Rust 1.90.0, source archive with local corrections. All six checkpoint gates passed, including 79 contract cases and 34 Rust tests. The optional FFmpeg lavfi test passed separately. No live RTSP or Darwin run was performed.
+- The session creates its own queue. PCM storage is limited to the configured byte budget and at most 64 MiB per session. The calculation includes four frame equivalents outside the queue. Each independent ring has a separate 64 MiB cap. These limits exclude process overhead, FFmpeg and frames retained by consumers.
+- Unix socket read deadlines and a 250 ms foreground cleanup budget cover FFmpeg stdout stalls. Process creation and reconnect backoff are separate. Use credential-free relay aliases. Only finite complete frames reset retry accounting.
+- Float32 samples remain volatile. Host receipt never supplies capture time. The v1 wire contract remains unchanged. GNSS is optional.
+
+## M01 acceptance and original M02-P01 review
 
 M01 PASS: archived provenance identifies revision 112eb9875487142bdac188a06efc36d911c73c67, Darwin arm64, clean_tracked. All six gates exited zero; failed=0 blocked=0. M02 development authorized.
 

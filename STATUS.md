@@ -1,6 +1,15 @@
 # DASAS v0.1.0 checkpoint status
 
-## M01 acceptance and M02-P01 review
+## M02-P01 corrected candidate
+
+The original rejection below applies to the submitted draft. The corrected adapter is under review. M02-P02 remains held.
+
+- Linux x86_64, Rust 1.90.0, source archive with local corrections. All six checkpoint gates passed, including 79 contract cases and 34 Rust tests. The optional FFmpeg lavfi test passed separately. No live RTSP or Darwin run was performed.
+- The session creates its own queue. PCM storage is limited to the configured byte budget and at most 64 MiB per session. The calculation includes four frame equivalents outside the queue. Each independent ring has a separate 64 MiB cap. These limits exclude process overhead, FFmpeg and frames retained by consumers.
+- Unix socket read deadlines and a 250 ms foreground cleanup budget cover FFmpeg stdout stalls. Process creation and reconnect backoff are separate. Use credential-free relay aliases. Only finite complete frames reset retry accounting.
+- Float32 samples remain volatile. Host receipt never supplies capture time. The v1 wire contract remains unchanged. GNSS is optional.
+
+## M01 acceptance and original M02-P01 review
 
 M01 PASS: archived provenance identifies revision 112eb9875487142bdac188a06efc36d911c73c67, Darwin arm64, clean_tracked. All six gates exited zero; failed=0 blocked=0. M02 development authorized.
 

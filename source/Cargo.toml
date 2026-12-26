@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/core_contracts",
     "crates/sensor_registry",
+    "crates/audio_ingest",
 ]
 
 [workspace.package]
