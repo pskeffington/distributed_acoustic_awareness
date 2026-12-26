@@ -16,8 +16,8 @@ Deliver a portable, hardware-adaptive Rust environmental acoustic processing run
 | ID | Outcome | Status | Dependencies / acceptance |
 |---|---|---|---|
 | M00 | Architecture and dependency reconciliation | REVIEW | Lockfile present; reconcile documentation and dependencies |
-| M01 | Workspace and canonical contracts | REVIEW | Archive native G0–G5 evidence against exact revision; resolve contract defects |
-| M02 | Portable live acquisition and resource control | READY for design; implementation gated by M01 | Synthetic and live adapters, bounded queues, hardware profiling, four-stream runtime test |
+| M01 | Workspace and canonical contracts | PASS | Clean revision-bound native gates archived |
+| M02 | Portable live acquisition and resource control | P01 candidate rejected; correction required | Synthetic and live adapters, bounded queues, hardware profiling, four-stream runtime test |
 | M03 | Clock abstraction and optional GNSS | READY for design | Host monotonic clock and uncertainty first; GNSS qualification separately deferred until hardware available |
 | M04 | Geospatial transforms | NOT STARTED | M01; surveyed geometry required for field spatial claims |
 | M05 | DSP engine | NOT STARTED | M02 frames; STFT/features and GCC-PHAT sign regression; cross-sensor timing claims gated by M03 |
@@ -71,7 +71,7 @@ Archived native evidence in source/verification/evidence records G0–G5 exit ze
 
 Supply actual files from main, not an inventory: ROADMAP.md, STATUS.md, CHECKPOINT_REPORT.md, source/Cargo.toml, source/Cargo.lock, core_contracts validation and case matrix, and verification evidence. Gemini is responsible for complete Rust source patches, deterministic fixtures and static review. Native execution and independent acceptance remain separate. Preserve existing interfaces; do not claim executed tests without logs.
 
-### Next pass (design only until M01 acceptance)
+### Historical next-pass plan
 
 Retain the canonical sequence: M02-P01 audio_ingest, then M02-P02 hardware_profiler and resource_controller. Do not introduce duplicate crates under alternative names. Define CPU-only operation, optional GNSS, bounded volatile PCM, explicit discontinuities, checked resource arithmetic, unknown capability states and CPU fallback. Hardware probes must account for process affinity, cgroup hierarchy and memory ceilings where supported. No localization claims from host receipt timestamps. No raw audio persistence or speech identification.
 
@@ -112,3 +112,16 @@ Evidence archive commit: 3a057c6613728d71b367908b60e40e1c0e462821. Reported exec
 Darwin arm64, Rust/Cargo 1.100.1: G0–G5 all exit zero, 17 Rust tests passed (7 core, 3 matrix, 7 registry), 79 contract cases across 12 contracts passed. Cargo.lock present. See source/verification/evidence/.
 
 Acceptance: REVIEW — provenance explicitly reports source_state=unbound. The cause of the dirty source state is not established. Do not promote to revision-bound PASS. Run the gates in a fresh detached worktree and archive the resulting evidence. M02 implementation remains gated; design may proceed. Historical checkpoint findings remain preserved.
+
+## M01 acceptance and M02-P01 review
+
+M01 PASS: archived provenance identifies revision 112eb9875487142bdac188a06efc36d911c73c67, Darwin arm64, clean_tracked. All six gates exited zero; failed=0 blocked=0. M02 development authorized.
+
+M02-P01 candidate REJECT (static review; not integrated). Preserve v1 schema and separate volatile Float32 PCM from capture timestamps. Required corrections:
+- FFmpeg read_chunk ignores timeout; implement actual bounded read deadline and child cleanup, with stalled subprocess regression.
+- FrameAssembler push_bytes accepts unbounded chunks; enforce explicit byte ceiling before allocation.
+- IngestSession accepts external SyncSender without enforcing configured capacity; construct bounded channel internally.
+- Reconnect success on spawn alone resets budget; require valid frame progress before reset and test repeated immediate EOF.
+- Eight submitted tests, not nine. Add regressions for these defects and malformed source read lengths.
+- Update local workspace lock entry without unrelated dependency upgrades; run all locked gates. No schema changes.
+- Keep M02-P02 held until P01 passes. Gemini handoffs use plain-text source bundles, not ZIP.
