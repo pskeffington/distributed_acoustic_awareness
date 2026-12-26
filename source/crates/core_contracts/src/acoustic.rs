@@ -116,7 +116,9 @@ impl Validate for ClassificationResult {
         require_identifier("label", &self.label)?;
         let lowered = self.label.to_ascii_lowercase();
         require_that(
-            !PROHIBITED_CLASSIFICATION_LABELS.contains(&lowered.as_str()),
+            !lowered
+                .split(['_', '-'])
+                .any(|token| PROHIBITED_CLASSIFICATION_LABELS.contains(&token)),
             "label",
             "speech, speaker and transcript labels are prohibited",
         )?;
@@ -205,22 +207,25 @@ fn validate_covariance(covariance: [f64; 6]) -> Result<(), ContractError> {
         "covariance_m2",
         "diagonal variances must be strictly positive",
     )?;
-    let scale = xx.max(yy).max(zz);
-    let minor_tolerance = COVARIANCE_RELATIVE_TOLERANCE * scale * scale;
-    let determinant_tolerance = minor_tolerance * scale;
-    let minor_xy = xx * yy - xy * xy;
-    let minor_xz = xx * zz - xz * xz;
-    let minor_yz = yy * zz - yz * yz;
-    let determinant = xx * minor_yz - xy * (xy * zz - yz * xz) + xz * (xy * yz - yy * xz);
+    // Normalize by individual standard deviations to avoid overflow and
+    // loss of small variances when diagonal scales differ substantially.
+    let correlation = |cross: f64, a: f64, b: f64| {
+        let (large, small) = (a.max(b).sqrt(), a.min(b).sqrt());
+        (cross / large) / small
+    };
+    let rxy = correlation(xy, xx, yy);
+    let rxz = correlation(xz, xx, zz);
+    let ryz = correlation(yz, yy, zz);
     require_that(
-        minor_xy >= -minor_tolerance
-            && minor_xz >= -minor_tolerance
-            && minor_yz >= -minor_tolerance,
+        [rxy, rxz, ryz]
+            .iter()
+            .all(|r| r.is_finite() && r.abs() <= 1.0 + COVARIANCE_RELATIVE_TOLERANCE),
         "covariance_m2",
-        "two-by-two principal minors must be non-negative",
+        "pairwise correlations must be finite and bounded",
     )?;
+    let determinant = 1.0 + 2.0 * rxy * rxz * ryz - rxy * rxy - rxz * rxz - ryz * ryz;
     require_that(
-        determinant >= -determinant_tolerance,
+        determinant.is_finite() && determinant >= -COVARIANCE_RELATIVE_TOLERANCE,
         "covariance_m2",
         "covariance must be positive semidefinite",
     )
@@ -316,6 +321,14 @@ mod tests {
     }
 
     #[test]
+    fn covariance_handles_extreme_scales() {
+        assert!(validate_covariance([1e200, 0.0, 0.0, 1e200, 0.0, 1e200]).is_ok());
+        assert!(validate_covariance([1.0, 1e200, 0.0, 1.0, 0.0, 1.0]).is_err());
+        assert!(validate_covariance([1e-320, 0.0, 0.0, 1e-320, 0.0, 1e-320]).is_ok());
+        assert!(validate_covariance([1e200, 0.0, 0.0, 1.0, 2.0, 1.0]).is_err());
+    }
+
+    #[test]
     fn covariance_rejects_indefinite_degenerate_and_nonfinite_matrices() {
         assert!(validate_covariance([1.0, 2.0, 0.0, 1.0, 0.0, 1.0]).is_err());
         assert!(validate_covariance([0.09, 0.0, 0.0, 0.04, 0.0, 0.0]).is_err());
@@ -330,6 +343,10 @@ mod tests {
             confidence: None,
             model_version: None,
         };
+        assert!(result.validate().is_err());
+        result.label = "human_speech".to_string();
+        assert!(result.validate().is_err());
+        result.label = "speaker-id".to_string();
         assert!(result.validate().is_err());
         result.label = "glass_break".to_string();
         assert!(result.validate().is_ok());
